@@ -254,6 +254,31 @@ def write_report(res, asis, tobe, out_dir, threshold_rula, threshold_reba):
     return path
 
 
+CHARTS = ["rula_zaman_serisi.png", "rula_seviye_dagilimi.png", "reba_seviye_dagilimi.png",
+          "darbogaz.png", "eklem_acilari.png"]
+
+
+def build_report(asis_folders, tobe_folders, out_dir):
+    """Oturumlari yukler, grafikleri + comparison.json + rapor.md yazar. (res, rapor yolu) dondurur."""
+    asis = [load_session(p) for p in asis_folders]
+    tobe = [load_session(p) for p in tobe_folders]
+    os.makedirs(out_dir, exist_ok=True)
+    res = compare(asis, tobe)
+    thr_rula = asis[0]["summary"]["rula"]["high_risk_threshold"]
+    thr_reba = asis[0]["summary"]["reba"]["high_risk_threshold"]
+
+    style()
+    chart_timeseries(asis[0], tobe[0], thr_rula, os.path.join(out_dir, CHARTS[0]))
+    chart_levels(res["level_distribution"]["rula"], "rula", os.path.join(out_dir, CHARTS[1]))
+    chart_levels(res["level_distribution"]["reba"], "reba", os.path.join(out_dir, CHARTS[2]))
+    chart_bottleneck(res, os.path.join(out_dir, CHARTS[3]))
+    chart_angles(res, os.path.join(out_dir, CHARTS[4]))
+
+    with open(os.path.join(out_dir, "comparison.json"), "w", encoding="utf-8") as fh:
+        json.dump(res, fh, ensure_ascii=False, indent=2)
+    return res, write_report(res, asis, tobe, out_dir, thr_rula, thr_reba)
+
+
 def main():
     ap = argparse.ArgumentParser(description="As-Is / To-Be karsilastirma raporu")
     ap.add_argument("--asis", nargs="+", required=True, help="As-Is oturum klasorleri")
@@ -262,25 +287,9 @@ def main():
     args = ap.parse_args()
 
     try:
-        asis = [load_session(p) for p in args.asis]
-        tobe = [load_session(p) for p in args.tobe]
+        res, report = build_report(args.asis, args.tobe, args.out)
     except FileNotFoundError as e:
         sys.exit(str(e))
-    os.makedirs(args.out, exist_ok=True)
-    res = compare(asis, tobe)
-    thr_rula = asis[0]["summary"]["rula"]["high_risk_threshold"]
-    thr_reba = asis[0]["summary"]["reba"]["high_risk_threshold"]
-
-    style()
-    chart_timeseries(asis[0], tobe[0], thr_rula, os.path.join(args.out, "rula_zaman_serisi.png"))
-    chart_levels(res["level_distribution"]["rula"], "rula", os.path.join(args.out, "rula_seviye_dagilimi.png"))
-    chart_levels(res["level_distribution"]["reba"], "reba", os.path.join(args.out, "reba_seviye_dagilimi.png"))
-    chart_bottleneck(res, os.path.join(args.out, "darbogaz.png"))
-    chart_angles(res, os.path.join(args.out, "eklem_acilari.png"))
-
-    with open(os.path.join(args.out, "comparison.json"), "w", encoding="utf-8") as fh:
-        json.dump(res, fh, ensure_ascii=False, indent=2)
-    report = write_report(res, asis, tobe, args.out, thr_rula, thr_reba)
 
     rows = {r["key"]: r for r in res["metrics"]}
     ra, rp = rows["rula_mean"], rows["rula_pct_high"]

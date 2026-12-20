@@ -1,0 +1,11 @@
+# ErgoVision arayuzu: yalnizca bu bilgisayardan erisilir, kullanim istatistigi gonderilmez.
+[server]
+address = "localhost"
+maxUploadSize = 1024
+headless = false
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
