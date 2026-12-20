@@ -1,0 +1,17 @@
+# Sanal ortam ve Python onbellekleri
+.venv/
+__pycache__/
+*.pyc
+
+# Kayitlar ve deney verileri (kisisel goruntu icerir, depoya girmez)
+out/
+data/
+*.mp4
+*.mov
+*.avi
+*.webm
+
+# Isletim sistemi / editor
+.DS_Store
+Thumbs.db
+.vscode/

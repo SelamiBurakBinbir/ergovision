@@ -1,0 +1,36 @@
+# ErgoVision yapilandirmasi.
+# Silinen veya eksik anahtarlar icin varsayilan degerler kullanilir.
+#
+# ONEMLI: As-Is ve To-Be karsilastirmasinda 'inputs' bolumu IKI DUZENDE DE AYNI olmalidir;
+# boylece sadece durusun etkisi olculur.
+
+analysis:
+  vis_min: 0.5            # eklem gorunurluk esigi (altindaki kareler gecersiz)
+  window: 7               # kayan ortalama penceresi (kare)
+  neck_offset_deg: 15.0   # notr boyun ofseti; calisirken 'c' tusu ile de ayarlanir
+  high_risk_rula: 5       # RULA >= 5 yuksek risk
+  high_risk_reba: 8       # REBA >= 8 yuksek risk
+  max_dt_s: 0.5           # tek kareye yazilabilecek en buyuk sure (sn)
+  arm_mode: both          # both: iki kol da puanlanir, KOTU olan alinir (RULA kurali) | near: sadece kameraya yakin kol
+  far_arm_vis_min: 0.75   # uzak kolun hesaba katilmasi icin gorunurluk esigi (MediaPipe gorunmeyen kolu tahminle doldurur)
+  wrist_mode: fixed       # fixed: bilek acisi asagidaki sabit deger | measured: olculen (parmak noktasi gurultulu, sistematik olarak yuksek)
+  wrist_fixed_deg: 10.0   # 10 derece -> RULA bilek puani 2 (0-15 araligi), REBA 1. Gorevine gore elle belirle ve raporda belirt.
+
+inputs:                   # goruntuden olculemeyen girdiler
+  legs: 1                 # 1 = bacaklar destekli ve dengeli, 2 = degil
+  shoulder_raised: 0      # omuz kalkik: 1
+  arm_abducted: 0         # kol yana acik: 1
+  arm_supported: 0        # kol destekli / yaslaniyor: 1
+  wrist_deviation: 0      # bilek yana sapmis: 1
+  neck_twist_side: 0      # boyun donuk veya yana egik: 1
+  trunk_twist_side: 0     # govde burulmus veya yana egik: 1
+  # --- sadece RULA ---
+  muscle_use: 0           # durus agirlikla statik (> 1 dk tutuluyor) veya dakikada >= 4 tekrar: 1
+  load_force: 0           # 0: < 2 kg aralikli | 1: 2-10 kg aralikli | 2: 2-10 kg statik/tekrarli | 3: > 10 kg statik/tekrarli veya darbe / ani kuvvet
+  wrist_twist: 1          # 1 = orta aralikta donme, 2 = uc noktaya yakin (REBA'da 2 ise bilege +1)
+  arm_across: 0           # on kol orta hatti geciyor / yana acik: 1
+  # --- sadece REBA ---
+  reba_load: 0            # 0: < 5 kg | 1: 5-10 kg | 2: > 10 kg ; ani/darbeli kuvvet varsa +1 ekle (en fazla 3)
+  reba_coupling: 0        # kavrama: 0 iyi, 1 orta, 2 kotu, 3 kabul edilemez
+  reba_knee_adj: 0        # diz fleksiyonu 30-60 derece: 1, > 60 derece: 2
+  reba_activity: 0        # statik / tekrarli / ani degisim: 0-3
