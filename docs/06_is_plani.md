@@ -21,9 +21,9 @@ Proje 2 hafta sürüyor ve 1. hafta geride kaldı. Plan, kalan 5 iş gününe s�
 |---|---|
 | v0–v2, REBA, `config.yaml`, JSON özet, karşılaştırma (`analyze.py`), doğrulama aracı (`validate.py`) | Canlı Analiz'in gerçek kamerayla denenmesi |
 | Kod incelemesi (10 hata) ve düzeltmeler | **Gerçek As-Is / To-Be deneyi** (3 + 3 kayıt, tüm vücut kadrajda) |
-| Sade arayüz: Video Analizi + Canlı Analiz, 4 görev sorusu (docs/11) | Karşılaştırma raporu (gerçek veriyle) |
+| Sade arayüz: Video Analizi + Canlı Analiz, 3 görev sorusu, duruş otomatik (docs/11) | Karşılaştırma raporu (gerçek veriyle) |
 | Diz açısı ölçümü (REBA), ayak bileği görünmezse uyluk açısından tahmin | Açı doğrulaması (20 kare, gövde/boyun/kol + isteğe bağlı diz) |
-| 96 otomatik test | Staj raporu ve sunum |
+| 100 otomatik test | Staj raporu ve sunum |
 
 ## 6.2 Risk Tablosu
 

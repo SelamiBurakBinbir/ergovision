@@ -20,18 +20,17 @@ Arayüz bilerek sade tutuldu. Yalnızca iki sayfa var.
 
 | Sayfa | Ne yapar |
 |---|---|
-| **Video Analizi** | Video yükle, 4 görev sorusunu cevapla, başlat. Sonuçta 4 kart (RULA, REBA, yüksek risk süresi, darboğaz), işaretli video, RULA/REBA sekmeli zaman grafiği, darboğaz grafiği ve indirme düğmeleri (video, CSV, JSON) görünür. |
-| **Canlı Analiz** | Aynı 4 görev sorusu, Başlat ve Durdur. Kamera 0 açılır, arka uçlar (MSMF, DirectShow, varsayılan) sırayla denenir. İlk 3 saniyede nötr boyun kalibrasyonu kendiliğinden yapılır. |
+| **Video Analizi** | Video yükle, 3 görev sorusunu cevapla, başlat. Sonuçta 4 kart (RULA, REBA, yüksek risk süresi, darboğaz), işaretli video, RULA/REBA sekmeli zaman grafiği, darboğaz grafiği ve indirme düğmeleri (video, CSV, JSON) görünür. |
+| **Canlı Analiz** | Aynı 3 görev sorusu, Başlat ve Durdur. Kamera 0 açılır, arka uçlar (MSMF, DirectShow, varsayılan) sırayla denenir. İlk 3 saniyede nötr boyun kalibrasyonu kendiliğinden yapılır. |
 
 As-Is/To-Be karşılaştırması (`analyze.py`) ve açı doğrulaması (`validate.py`) komut satırından çalıştırılır.
 
-## Görev bilgileri (4 soru)
+## Görev bilgileri (3 soru)
 
-Görüntüden ölçülemeyen girdiler 15 teknik ayar yerine 4 soruyla alınır (`ergonomi/task.py`):
+Görüntüden ölçülemeyen girdiler 15 teknik ayar yerine 3 soruyla alınır (`ergonomi/task.py`). **Duruş (oturma / ayakta) sorulmaz:** her karede uyluğun dikeyle açısından otomatik belirlenir (≥ 55° → oturuyor). Oturuyorsa REBA diz eki uygulanmaz. Bacak hiç görünmediyse ayakta kabul edilir. Çömelme görüntüde oturmaya benzediği için, çömelme içeren ayakta görevlerde `config.yaml`'da `posture: standing` yazılabilir.
 
 | Soru | Seçenekler | RULA girdisi | REBA girdisi |
 |---|---|---|---|
-| Duruş | Ayakta / Oturarak | — | Oturarak: diz eki uygulanmaz (diz açısı görüntüden ölçülür) |
 | İş tekrarlı mı? | Hayır / Evet | Kas kullanımı 0 / 1 | Aktivite 0 / 1 |
 | Taşınan yük | < 2 kg / 2–5 kg / 5–10 kg / > 10 kg | Yük 0 / 1 / 1 / 3 | Yük 0 / 0 / 1 / 2 |
 | Kavrama | İyi / Orta / Zayıf | — | Kavrama 0 / 1 / 2 |

@@ -4,7 +4,7 @@ Calistirma:
     streamlit run arayuz.py
 
 Puanlama mantigi app.py ile ayni siniftan (ergonomi.session.AnalysisSession) gelir.
-Teknik ayarlar config.yaml'dan okunur; arayuzde yalnizca 4 gorev sorusu sorulur
+Teknik ayarlar config.yaml'dan okunur; arayuzde yalnizca 3 gorev sorusu sorulur
 (ergonomi.task). As-Is/To-Be karsilastirmasi: analyze.py, aci dogrulamasi: validate.py.
 """
 import os
@@ -33,7 +33,7 @@ from ergonomi.compare import PART_LABELS  # noqa: E402
 from ergonomi.config import load_config  # noqa: E402
 from ergonomi.rula import BOTTLENECK_PARTS  # noqa: E402
 from ergonomi.session import BACKENDS, AnalysisSession, frame_time, open_capture  # noqa: E402
-from ergonomi.task import COUPLINGS, LOADS, POSTURES, REPETITIVE, apply_task  # noqa: E402
+from ergonomi.task import COUPLINGS, LOADS, REPETITIVE, apply_task  # noqa: E402
 
 OUT = os.environ.get("ERGO_OUT", os.path.join(ROOT, "out"))
 UPLOADS = os.environ.get("ERGO_UPLOADS", os.path.join(ROOT, "data", "uploads"))
@@ -64,15 +64,14 @@ def fmt(v, nd=2, suffix=""):
 
 
 def task_form(prefix):
-    """4 gorev sorusu -> bu analizde kullanilacak yapilandirma."""
+    """3 gorev sorusu -> bu analizde kullanilacak yapilandirma (durus goruntuden otomatik)."""
     st.markdown("**Görev bilgileri** (görüntüden ölçülemez)")
-    c = st.columns(4)
-    posture = c[0].selectbox("Duruş", list(POSTURES), key=f"{prefix}_posture")
-    rep = c[1].selectbox("İş tekrarlı mı?", list(REPETITIVE), format_func=REPETITIVE.get,
+    c = st.columns(3)
+    rep = c[0].selectbox("İş tekrarlı mı?", list(REPETITIVE), format_func=REPETITIVE.get,
                          key=f"{prefix}_rep")
-    load = c[2].selectbox("Taşınan yük", list(LOADS), key=f"{prefix}_load")
-    coup = c[3].selectbox("Kavrama", list(COUPLINGS), key=f"{prefix}_coup")
-    return apply_task(load_config(CONFIG_PATH), rep, load, coup, posture)
+    load = c[1].selectbox("Taşınan yük", list(LOADS), key=f"{prefix}_load")
+    coup = c[2].selectbox("Kavrama", list(COUPLINGS), key=f"{prefix}_coup")
+    return apply_task(load_config(CONFIG_PATH), rep, load, coup)
 
 
 # =========================================================================== grafikler

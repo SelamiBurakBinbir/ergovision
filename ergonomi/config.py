@@ -18,6 +18,7 @@ DEFAULTS = {
         "far_arm_vis_min": 0.75,  # uzak kol icin gorunurluk esigi (yakin koldan daha siki)
         "wrist_mode": "fixed",   # "fixed": bilek acisi sabit (wrist_fixed_deg) | "measured": olculen (yaklasik)
         "wrist_fixed_deg": 10.0,  # sabit bilek acisi: 10 derece -> RULA bilek 2 (0-15), REBA bilek 1
+        "posture": "auto",       # oturma/ayakta: "auto" (uyluk acisindan, her kare) | "standing" | "seated"
     },
     "inputs": {
         # RULA + REBA ortak
@@ -37,7 +38,6 @@ DEFAULTS = {
         "reba_load": 0,          # 0: <5kg, 1: 5-10kg, 2: >10kg (+1 ani kuvvet)
         "reba_coupling": 0,      # kavrama: 0 iyi .. 3 kabul edilemez
         "reba_knee_adj": 0,      # diz gorunmezse kullanilir: 30-60 -> 1, >60 -> 2 (gorunurse olculur)
-        "seated": 0,             # 1 = oturarak calisma: REBA diz eki uygulanmaz
         "reba_activity": 0,      # statik / tekrar / ani degisim: 0..3
     },
 }
@@ -81,3 +81,5 @@ def validate(cfg):
         raise SystemExit(f"config: arm_mode 'both' veya 'near' olmali, verilen: {a['arm_mode']}")
     if a["wrist_mode"] not in ("fixed", "measured"):
         raise SystemExit(f"config: wrist_mode 'fixed' veya 'measured' olmali, verilen: {a['wrist_mode']}")
+    if a["posture"] not in ("auto", "standing", "seated"):
+        raise SystemExit(f"config: posture 'auto', 'standing' veya 'seated' olmali, verilen: {a['posture']}")

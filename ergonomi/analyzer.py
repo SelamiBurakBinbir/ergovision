@@ -9,6 +9,9 @@
 - Diz (REBA): yakin bacakta kalca-diz-ayak bilegi gorunurse olculur. Ayak bilegi gorunmezse
   (kadraj disi) uyluk acisindan alt sinir olarak tahmin edilir. Diz de gorunmezse REBA
   config'teki diz ekini kullanir. Diz, karenin gecerliligini etkilemez.
+- Durus (oturma / ayakta): her karede uyluk acisindan otomatik belirlenir ve yumusatilir.
+  Oturuyorsa REBA diz eki uygulanmaz. Bacak hic gorunmediyse ayakta kabul edilir
+  (diz eki uygulanabilir: risk dusuk gosterilmez); bacak kayboldugunda son durum korunur.
 """
 from .filters import Smoother
 from .geometry import arm_angles, knee_flexion, thigh_from_vertical, trunk_neck_angles
@@ -22,6 +25,7 @@ IDX = {
     "right": dict(ear=8, shoulder=12, elbow=14, wrist=16, index=20, hip=24, knee=26, ankle=28),
 }
 LEG_PTS = ("hip", "knee", "ankle")
+SIT_THIGH_DEG = 55.0     # uyluk dikeyle >= 55 derece -> oturuyor (ayakta duran kiside uyluk dikeye yakin)
 CORE = ("ear", "shoulder", "elbow", "wrist", "hip")   # taraf secimi icin
 TRUNK_PTS = ("ear", "shoulder", "hip")
 ARM_PTS = ("shoulder", "elbow", "wrist")
@@ -47,6 +51,8 @@ class Analyzer:
         self.side = "right" if side_arg == "auto" else side_arg
         self.facing = None              # burun gorunene kadar bilinmiyor
         self.vis_ema = None             # ilk karede dogrudan baslatilir
+        self.posture = a.get("posture", "auto")
+        self.sit_ema = None             # oturma olasiligi (otomatik durus)
         self.last_neck_raw = None
         self.calibrations = []          # [{"t_s": .., "offset_deg": ..}]
 
@@ -73,6 +79,15 @@ class Analyzer:
         if self.vis_ema[other(self.side)] > self.vis_ema[self.side] + 0.1:
             return other(self.side)
         return self.side
+
+    def _seated(self, thigh):
+        """Bu karede oturuyor mu? thigh: uylugun dikeyle acisi (gorunmuyorsa None)."""
+        if self.posture != "auto":
+            return self.posture == "seated"
+        if thigh is not None:
+            v = 1.0 if thigh >= SIT_THIGH_DEG else 0.0
+            self.sit_ema = v if self.sit_ema is None else 0.8 * self.sit_ema + 0.2 * v
+        return self.sit_ema is not None and self.sit_ema >= 0.5
 
     def _arm(self, lms, w, h, which, side, thr, trunk_down):
         """Bir kolu olcer ve filtreler. Gorunmuyorsa filtresini temizleyip None doner."""
@@ -139,6 +154,7 @@ class Analyzer:
         neck = sm_neck_raw - self.neck_offset
 
         knee_vis = min(lms[ids[k]].visibility for k in ("hip", "knee")) >= self.vis_min
+        seated = self._seated(thigh_from_vertical(pts["hip"], pts["knee"]) if knee_vis else None)
         ankle_vis = knee_vis and lms[ids["ankle"]].visibility >= self.vis_min
         measured = knee_flexion(pts["hip"], pts["knee"], pts["ankle"]) if ankle_vis else None
         estimate = thigh_from_vertical(pts["hip"], pts["knee"]) if knee_vis and not ankle_vis else None
@@ -151,11 +167,12 @@ class Analyzer:
         if sm_knee is None:
             pts.pop("knee", None)
 
+        reba_inp = {**self.inputs, "seated": int(seated)}
         scored = []
         for which, arm in arms.items():
             args = (sm_trunk, neck, arm["upper_arm"], arm["lower_arm"], arm["wrist"])
             scored.append((which, arm, score_rula(*args, inp=self.inputs),
-                           score_reba(*args, inp=self.inputs, knee=sm_knee, knee_src=knee_src)))
+                           score_reba(*args, inp=reba_inp, knee=sm_knee, knee_src=knee_src)))
         # RULA: en cok yuklenen kol (esitlikte yakin kol: olcumu daha guvenilir)
         which, arm, r_rula, _ = max(scored, key=lambda s: (s[2]["rula"], s[2]["score_a"],
                                                            s[0] == "near"))
@@ -164,5 +181,5 @@ class Analyzer:
             out["far_pts"] = arms["far"]["pts"]
         out.update(valid=True, arm=which, trunk=sm_trunk, neck=neck, neck_raw=sm_neck_raw,
                    upper_arm=arm["upper_arm"], lower_arm=arm["lower_arm"], wrist=arm["wrist"],
-                   wrist_measured=arm["wrist_measured"], knee=sm_knee, **r_rula, **r_reba)
+                   wrist_measured=arm["wrist_measured"], knee=sm_knee, seated=seated, **r_rula, **r_reba)
         return out

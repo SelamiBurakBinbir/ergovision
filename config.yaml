@@ -15,6 +15,8 @@ analysis:
   far_arm_vis_min: 0.75   # uzak kolun hesaba katilmasi icin gorunurluk esigi (MediaPipe gorunmeyen kolu tahminle doldurur)
   wrist_mode: fixed       # fixed: bilek acisi asagidaki sabit deger | measured: olculen (parmak noktasi gurultulu, sistematik olarak yuksek)
   wrist_fixed_deg: 10.0   # 10 derece -> RULA bilek puani 2 (0-15 araligi), REBA 1. Gorevine gore elle belirle ve raporda belirt.
+  posture: auto           # oturma/ayakta her karede uyluk acisindan belirlenir (auto). Comelme iceren
+                          # ayakta gorevlerde 'standing' yazilabilir (comelme oturma gibi gorunur)
 
 inputs:                   # goruntuden olculemeyen girdiler
   legs: 1                 # 1 = bacaklar destekli ve dengeli, 2 = degil
@@ -33,5 +35,4 @@ inputs:                   # goruntuden olculemeyen girdiler
   reba_load: 0            # 0: < 5 kg | 1: 5-10 kg | 2: > 10 kg ; ani/darbeli kuvvet varsa +1 ekle (en fazla 3)
   reba_coupling: 0        # kavrama: 0 iyi, 1 orta, 2 kotu, 3 kabul edilemez
   reba_knee_adj: 0        # diz gorunmezse kullanilir (gorunurse olculur): 30-60 derece: 1, > 60 derece: 2
-  seated: 0               # 1 = oturarak calisma: REBA diz eki uygulanmaz
   reba_activity: 0        # statik / tekrarli / ani degisim: 0-3

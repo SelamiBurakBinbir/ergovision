@@ -112,3 +112,41 @@ class ThighEstimateTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AutoPostureTests(unittest.TestCase):
+    """Durus her karede uyluk acisindan otomatik belirlenir (soru sorulmaz)."""
+
+    def run_frames(self, knee_xy, ankle_xy, n=10, posture="auto"):
+        cfg = cfg_for_test()
+        cfg["analysis"]["posture"] = posture
+        an = Analyzer(cfg, "right")
+        r = None
+        for _ in range(n):
+            r = an.process(standing_lms(knee_xy, ankle_xy), 1000, 1000)
+        return r
+
+    def test_horizontal_thigh_is_seated_no_knee_adjustment(self):
+        # kalca (0.5,0.7) -> diz (0.65,0.7): uyluk yatay; diz 90 derece -> oturuyor, ek yok
+        r = self.run_frames((0.65, 0.7), (0.65, 0.85))
+        self.assertTrue(r["seated"])
+        self.assertEqual((r["reba_knee_adj"], r["reba_knee_src"]), (0, "seated"))
+
+    def test_vertical_thigh_is_standing(self):
+        r = self.run_frames((0.6, 0.8), (0.5, 0.9))     # uyluk 45 derece: ayakta, diz 90 -> +2
+        self.assertFalse(r["seated"])
+        self.assertEqual(r["reba_knee_adj"], 2)
+
+    def test_config_override_standing_for_squat_tasks(self):
+        r = self.run_frames((0.65, 0.7), (0.65, 0.85), posture="standing")
+        self.assertFalse(r["seated"])
+        self.assertEqual(r["reba_knee_adj"], 2)
+
+    def test_hidden_legs_default_to_standing(self):
+        lms = standing_lms((0.65, 0.7), (0.65, 0.85))
+        from ergonomi.analyzer import IDX
+        for side in ("left", "right"):
+            for k in ("knee", "ankle"):
+                lms[IDX[side][k]].visibility = 0.1
+        r = Analyzer(cfg_for_test(), "right").process(lms, 1000, 1000)
+        self.assertFalse(r["seated"])

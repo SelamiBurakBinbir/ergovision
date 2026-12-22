@@ -24,7 +24,7 @@ Sonra hatalı çalışma düzeni (**As-Is**) ile iyileştirilmiş düzeni (**To-
 | 8 | [Prototip v1](docs/08_prototip_v1.md) | REBA, config.yaml, JSON özet, oturum darboğazı, birim testleri, kullanım |
 | 9 | [Prototip v2](docs/09_prototip_v2.md) | As-Is/To-Be karşılaştırma raporu, açı doğrulama aracı, deney günü iş akışı |
 | 10 | [Kod İncelemesi](docs/10_kod_incelemesi.md) | Bulunan 10 hata, düzeltmeleri, öncesi ve sonrası karşılaştırması, açık ödünleşimler |
-| 11 | [Arayüz](docs/11_arayuz.md) | Sade Streamlit arayüzü: iki sayfa, 4 görev sorusu, teknik notlar |
+| 11 | [Arayüz](docs/11_arayuz.md) | Sade Streamlit arayüzü: iki sayfa, 3 görev sorusu, teknik notlar |
 
 ## Hızlı Başlangıç
 

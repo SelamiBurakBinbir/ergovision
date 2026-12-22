@@ -103,10 +103,10 @@ Kullanılan MediaPipe noktaları: kulak (7/8), omuz (11/12), dirsek (13/14), bil
 t_s, frame, valid, side, facing, arm, trunk_deg, neck_deg, neck_raw_deg, upper_arm_deg,
 lower_arm_deg, wrist_deg, wrist_measured_deg, s_upper_arm, s_lower_arm, s_wrist, s_neck, s_trunk,
 score_a, score_b, rula, level, reba_a, reba_b, reba, reba_level, bottleneck, vis_min,
-knee_deg, reba_knee_adj, knee_src
+knee_deg, reba_knee_adj, knee_src, seated
 ```
 
-`knee_src`: `measured` (ayak bileği görünüyor), `estimated` (uyluk açısından alt sınır), `config` (diz görünmüyor, `config.yaml` değeri), `seated` (oturarak çalışma, diz eki yok). Sütunlar adla okunur; eski oturumlarda son üç sütun yoktur.
+`seated`: otomatik algılanan duruş (1 = oturuyor). `knee_src`: `measured` (ayak bileği görünüyor), `estimated` (uyluk açısından alt sınır), `config` (diz görünmüyor, `config.yaml` değeri), `seated` (oturarak çalışma, diz eki yok). Sütunlar adla okunur; eski oturumlarda son dört sütun yoktur.
 
 **JSON (oturum özeti):**
 ```json

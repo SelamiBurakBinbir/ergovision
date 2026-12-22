@@ -99,8 +99,7 @@ class TaskTests(unittest.TestCase):
         from ergonomi.task import apply_task
         c = apply_task(self.base, True, "5–10 kg", "Orta (tutacaksız ama kavranabilir)")
         i = c["inputs"]
-        self.assertEqual((i["muscle_use"], i["reba_activity"], i["seated"]), (1, 1, 0))
-        self.assertEqual(apply_task(self.base, False, "< 2 kg", "Zayıf", "Oturarak")["inputs"]["seated"], 1)
+        self.assertEqual((i["muscle_use"], i["reba_activity"]), (1, 1))
         self.assertEqual((i["load_force"], i["reba_load"], i["reba_coupling"]), (1, 1, 1))
         c = apply_task(self.base, False, "< 2 kg", "İyi (tutacaklı)")
         i = c["inputs"]
@@ -146,12 +145,12 @@ class UiTests(unittest.TestCase):
         at = self.app("Video Analizi")
         self.assertEqual(list(at.sidebar.radio(key="page").options), PAGES)
 
-    def test_every_page_renders_with_four_task_questions(self):
+    def test_every_page_renders_with_three_task_questions(self):
         for page in PAGES:
             with self.subTest(page=page):
                 at = self.app(page)
                 self.assertTrue(at.header)
-                self.assertEqual(len(at.selectbox), 4)
+                self.assertEqual(len(at.selectbox), 3)
 
     def test_start_disabled_without_video(self):
         at = self.app("Video Analizi")
