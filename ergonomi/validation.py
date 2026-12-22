@@ -5,15 +5,17 @@ olculen hata, poz tahmininin (eklem noktalarinin) hatasidir.
 """
 import math
 
-from .geometry import compute_angles
+from .geometry import compute_angles, knee_flexion
 from .rula import score_rula
 
 CLICK_ORDER = ("ear", "shoulder", "hip", "elbow", "wrist")
+KNEE_CLICKS = ("knee", "ankle")          # istege bagli: diz dogrulamasi icin
+ALL_CLICKS = CLICK_ORDER + KNEE_CLICKS
 CLICK_LABELS = {"ear": "KULAK", "shoulder": "OMUZ", "hip": "KALCA", "elbow": "DIRSEK",
-                "wrist": "EL BILEGI"}
+                "wrist": "EL BILEGI", "knee": "DIZ", "ankle": "AYAK BILEGI"}
 VALIDATED = ("trunk", "neck_raw", "upper_arm", "lower_arm")
 VALID_LABELS = {"trunk": "Gövde", "neck_raw": "Boyun (ham)", "upper_arm": "Üst kol",
-                "lower_arm": "Dirsek"}
+                "lower_arm": "Dirsek", "knee": "Diz"}
 MAE_TARGET = 10.0
 
 
@@ -21,6 +23,22 @@ def manual_angles(points, facing):
     """points: CLICK_ORDER noktalari (piksel). Bilek dogrulanmaz (yaklasik deger)."""
     a = compute_angles(points, facing)
     return {k: a[k] for k in VALIDATED}
+
+
+def manual_knee(points):
+    """Elle isaretlenen kalca, diz ve ayak bileginden diz fleksiyonu; diz tiklanmadiysa None."""
+    if not all(k in points for k in ("hip",) + KNEE_CLICKS):
+        return None
+    return knee_flexion(points["hip"], points["knee"], points["ankle"])
+
+
+def system_knee(row):
+    """Sistemin diz acisi; yalnizca OLCULEN (ayak bilegi gorunen) karelerde. Tahmin edilen
+    (uyluk acisindan alt sinir) deger elle olcumle karsilastirilmaz."""
+    if row.get("knee_src") != "measured":
+        return None
+    v = row.get("knee_deg")
+    return None if v is None or v != v else float(v)
 
 
 def pick_frames(df, n):

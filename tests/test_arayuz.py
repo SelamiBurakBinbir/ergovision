@@ -1,7 +1,7 @@
 """Arayuz (arayuz.py) ve ortak oturum sinifi (ergonomi.session).
 
-Streamlit AppTest ile her sayfa hatasiz cizilmeli; sentetik oturumlarla Oturumlar,
-Karsilastirma ve Ayarlar sayfalari gercek veriyle calismali.
+Streamlit AppTest ile iki sayfa (Video Analizi, Canli Analiz) hatasiz cizilmeli; sonuc ekrani
+sentetik bir oturumla 4 kart ve RULA/REBA sekmeleri gostermeli.
 """
 import json
 import os
@@ -15,12 +15,47 @@ from tests.synth import make_session
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.join(ROOT, "arayuz.py")
-PAGES = ["Video Analizi", "Canlı Analiz", "Oturumlar", "Karşılaştırma", "Doğrulama", "Ayarlar"]
+PAGES = ["Video Analizi", "Canlı Analiz"]
 
 try:
     from streamlit.testing.v1 import AppTest
 except ImportError:          # streamlit kurulu degilse arayuz testleri atlanir
     AppTest = None
+
+
+@unittest.skipIf(AppTest is None, "streamlit kurulu degil")
+class MediaServingTests(unittest.TestCase):
+    """starlette 1.8+ ile Streamlit'in gzip katmani resim/videoya baslik gondermiyordu
+    (arayuzde bos grafik ve acilmayan video). requirements.txt: starlette<1.8."""
+
+    def test_media_responses_start_with_headers(self):
+        import asyncio
+        from streamlit.web.server.starlette.starlette_gzip_middleware import MediaAwareGZipMiddleware
+
+        async def app(scope, receive, send):
+            ctype = scope["path"].strip("/").replace("_", "/").encode()
+            await send({"type": "http.response.start", "status": 200,
+                        "headers": [(b"content-type", ctype)]})
+            await send({"type": "http.response.body", "body": b"x" * 5000, "more_body": False})
+
+        async def call(path, gzip):
+            sent = []
+
+            async def send(m):
+                sent.append(m["type"])
+
+            async def receive():
+                return {"type": "http.request"}
+            hdr = [(b"accept-encoding", b"gzip")] if gzip else []
+            await MediaAwareGZipMiddleware(app)({"type": "http", "path": path, "headers": hdr},
+                                                receive, send)
+            return sent
+
+        for path in ("/image_png", "/video_mp4"):
+            for gz in (True, False):
+                with self.subTest(path=path, gzip=gz):
+                    self.assertEqual(asyncio.run(call(path, gz))[:1], ["http.response.start"],
+                                     "starlette surumu uyumsuz: pip install \"starlette<1.8\"")
 
 
 class WriterTests(unittest.TestCase):
@@ -53,20 +88,42 @@ class SessionTests(unittest.TestCase):
             self.assertTrue(saved["interrupted"])
 
 
+class TaskTests(unittest.TestCase):
+    """3 gorev sorusu -> RULA/REBA girdileri (ergonomi.task)."""
+
+    def setUp(self):
+        from ergonomi.config import load_config
+        self.base = load_config(None)
+
+    def test_mapping(self):
+        from ergonomi.task import apply_task
+        c = apply_task(self.base, True, "5–10 kg", "Orta (tutacaksız ama kavranabilir)")
+        i = c["inputs"]
+        self.assertEqual((i["muscle_use"], i["reba_activity"], i["seated"]), (1, 1, 0))
+        self.assertEqual(apply_task(self.base, False, "< 2 kg", "Zayıf", "Oturarak")["inputs"]["seated"], 1)
+        self.assertEqual((i["load_force"], i["reba_load"], i["reba_coupling"]), (1, 1, 1))
+        c = apply_task(self.base, False, "< 2 kg", "İyi (tutacaklı)")
+        i = c["inputs"]
+        self.assertEqual((i["muscle_use"], i["reba_activity"], i["load_force"], i["reba_load"],
+                          i["reba_coupling"]), (0, 0, 0, 0, 0))
+
+    def test_rula_load_is_intermittent_and_base_untouched(self):
+        from ergonomi.task import LOADS, apply_task
+        # 'statik/tekrarli' (2) yuksuz karelere de +2 ekler; arayuz hic secmez
+        self.assertNotIn(2, [rula for rula, _ in LOADS.values()])
+        apply_task(self.base, True, "> 10 kg", "Zayıf")
+        self.assertEqual(self.base["inputs"]["muscle_use"], 0)
+
+
 @unittest.skipIf(AppTest is None, "streamlit kurulu degil")
 class UiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.mkdtemp()
         cls.out = os.path.join(cls.tmp, "out")
-        inp = {"muscle_use": 1}
-        for i in range(2):
-            make_session(os.path.join(cls.out, f"asis_{i}"),
-                         lambda t: dict(trunk=35, neck_raw=45, upper_arm=70, lower_arm=30, wrist=10),
-                         duration=6, fps=10, inputs=inp)
-            make_session(os.path.join(cls.out, f"tobe_{i}"),
-                         lambda t: dict(trunk=5, neck_raw=20, upper_arm=15, lower_arm=80, wrist=5),
-                         duration=6, fps=10, inputs=inp)
+        cls.session = make_session(os.path.join(cls.out, "ornek"),
+                                   lambda t: dict(trunk=35, neck_raw=45, upper_arm=70, lower_arm=30, wrist=10),
+                                   duration=6, fps=10, inputs={"muscle_use": 1})
         os.environ["ERGO_OUT"] = cls.out
         os.environ["ERGO_UPLOADS"] = os.path.join(cls.tmp, "uploads")
 
@@ -76,50 +133,37 @@ class UiTests(unittest.TestCase):
         os.environ.pop("ERGO_UPLOADS", None)
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
-    def app(self, page):
+    def app(self, page, **state):
         at = AppTest.from_file(APP, default_timeout=60)
+        for k, v in state.items():
+            at.session_state[k] = v
         at.run()
         at.sidebar.radio(key="page").set_value(page).run()
         self.assertFalse(at.exception, [e.value for e in at.exception])
         return at
 
-    def test_every_page_renders(self):
+    def test_only_two_pages(self):
+        at = self.app("Video Analizi")
+        self.assertEqual(list(at.sidebar.radio(key="page").options), PAGES)
+
+    def test_every_page_renders_with_four_task_questions(self):
         for page in PAGES:
             with self.subTest(page=page):
                 at = self.app(page)
-                self.assertTrue(at.header, page)
+                self.assertTrue(at.header)
+                self.assertEqual(len(at.selectbox), 4)
 
-    def test_sessions_page_lists_sessions(self):
-        at = self.app("Oturumlar")
-        df = at.dataframe[0].value
-        self.assertEqual(len(df), 4)
-        self.assertTrue(at.metric)          # secilen oturumun ozet kartlari
+    def test_start_disabled_without_video(self):
+        at = self.app("Video Analizi")
+        btn = [b for b in at.button if b.label == "Analizi başlat"][0]
+        self.assertTrue(btn.disabled)
 
-    def test_compare_page_builds_report(self):
-        at = self.app("Karşılaştırma")
-        at.multiselect(key="cmp_asis").set_value(["asis_0", "asis_1"]).run()
-        at.multiselect(key="cmp_tobe").set_value(["tobe_0", "tobe_1"]).run()
-        at.button[0].click().run()
-        self.assertFalse(at.exception, [e.value for e in at.exception])
-        out = os.path.join(self.out, "_raporlar", "rapor")
-        for f in ("rapor.md", "comparison.json", "darbogaz.png"):
-            self.assertTrue(os.path.isfile(os.path.join(out, f)), f)
-        labels = {m.label: m.value for m in at.metric}
-        self.assertIn("Ortalama RULA (To-Be)", labels)
-        # rapor klasoru oturum listesine girmemeli
-        at.sidebar.radio(key="page").set_value("Oturumlar").run()
-        self.assertEqual(len(at.dataframe[0].value), 4)
-
-    def test_settings_apply_changes_session_config_only(self):
-        with open(os.path.join(ROOT, "config.yaml"), encoding="utf-8") as fh:
-            before = fh.read()
-        at = self.app("Ayarlar")
-        at.selectbox(key="set_muscle_use").set_value(1).run()
-        at.button[0].click().run()             # form "Uygula"
-        self.assertFalse(at.exception)
-        self.assertEqual(at.session_state.cfg["inputs"]["muscle_use"], 1)
-        with open(os.path.join(ROOT, "config.yaml"), encoding="utf-8") as fh:
-            self.assertEqual(fh.read(), before)
+    def test_result_view_shows_four_cards(self):
+        at = self.app("Video Analizi", video_last=self.session)
+        labels = [m.label for m in at.metric]
+        self.assertEqual(len(labels), 4, labels)
+        self.assertIn("Darboğaz", labels)
+        self.assertEqual(len(at.tabs), 2)
 
 
 if __name__ == "__main__":

@@ -165,6 +165,8 @@ Düzeltmeler: gövde burulmuş **+1**, yana eğik **+1** (*varsayılan 0*). Dik 
 **Gövde:** dik 1, 0°–20° fleksiyon veya ekstansiyon 2, 20°–60° fleksiyon veya 20°'den fazla ekstansiyon 3, 60°'den fazla fleksiyon 4. Burulma veya yana eğilme +1.
 **Boyun:** 0°–20° fleksiyon 1, 20°'den fazla fleksiyon veya ekstansiyon 2. Burulma veya yana eğilme +1.
 **Bacak:** iki ayak üzerinde, yürüme veya oturma 1, tek ayak veya dengesiz 2. Diz fleksiyonu 30°–60° ise +1, 60°'den fazlaysa +2 (oturmuyorsa).
+
+*Uygulamada:* Diz açısı kameraya yakın bacakta kalça, diz ve ayak bileği noktaları görünürse her karede ölçülür (`knee_deg`), kullanılan ek `reba_knee_adj` sütununa yazılır. Görev "Oturarak" ise ek uygulanmaz. Ayak bileği kadraj dışındaysa diz açısı uyluğun dikeyle yaptığı açıdan **alt sınır** olarak tahmin edilir (ayak yerdeyken baldır dikey veya öne eğik olduğundan gerçek diz açısı bu değerden küçük olamaz; çömelmede eksik tahmin edebilir). Panelde `~` ile, CSV'de `knee_src = estimated` ile işaretlenir. Diz de görünmüyorsa `config.yaml`'daki `reba_knee_adj` kullanılır (`knee_src = config`); kare yine geçerli sayılır.
 **Üst kol:** 20° ekstansiyon ile 20° fleksiyon arası 1, 20°'den fazla ekstansiyon veya 20°–45° fleksiyon 2, 45°–90° fleksiyon 3, 90°'den fazla 4. Abdüksiyon veya rotasyon +1, omuz kalkık +1, destekli −1.
 **Ön kol:** 60°–100° ise 1, değilse 2.
 **Bilek:** 0°–15° ise 1, 15°'den fazlaysa 2. Yana sapma veya dönme varsa +1 (tek sefer; kodda `wrist_deviation = 1` veya `wrist_twist = 2`).

@@ -24,6 +24,22 @@ def interior_angle(a, b, c):
     return math.degrees(math.acos(clamp(cos, -1.0, 1.0)))
 
 
+def knee_flexion(hip, knee, ankle):
+    """Diz fleksiyonu (derece): duz bacak = 0, dik acili oturus ~ 90. Dejenere ise None."""
+    inner = interior_angle(hip, knee, ankle)
+    return None if inner is None else 180.0 - inner
+
+
+def thigh_from_vertical(hip, knee):
+    """Uylugun (kalca -> diz) dikeyle yaptigi aci, 0..180 derece. Ayak bilegi gorunmediginde
+    diz fleksiyonu icin ALT SINIR tahmini: ayak yerdeyken baldir dikey veya one egiktir,
+    bu yuzden diz fleksiyonu >= bu aci. Dejenere ise None."""
+    dx, dy = knee[0] - hip[0], knee[1] - hip[1]
+    if math.hypot(dx, dy) < 1e-6:
+        return None
+    return abs(math.degrees(math.atan2(dx, dy)))
+
+
 def trunk_neck_angles(ear, shoulder, hip, facing):
     """Govde fleksiyonu, ham boyun acisi ve govdenin 'asagi' yonunun mutlak acisi.
     facing: +1 kisi saga bakiyor, -1 sola. Pozitif = one dogru."""

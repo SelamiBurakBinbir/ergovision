@@ -8,13 +8,13 @@ LABELS = {"upper_arm": "Ust kol", "lower_arm": "On kol", "wrist": "Bilek",
           "neck": "Boyun", "trunk": "Govde", "none": "Yok"}
 
 
-def draw_overlay(cv2, frame, r, st, fps, is_cam):
+def draw_overlay(cv2, frame, r, st, fps, is_cam, show_keys=True):
     """r: Analyzer sonucu. st: {'method','expo_rula','expo_reba','parts'}."""
     h = frame.shape[0]
     font = cv2.FONT_HERSHEY_SIMPLEX
     P = r["pts"]
     if P:
-        for chain in (("ear", "shoulder", "hip"), ("shoulder", "elbow", "wrist", "index")):
+        for chain in (("ear", "shoulder", "hip", "knee", "ankle"), ("shoulder", "elbow", "wrist", "index")):
             for a, b in zip(chain, chain[1:]):
                 if a in P and b in P:
                     cv2.line(frame, tuple(map(int, P[a])), tuple(map(int, P[b])), (255, 200, 0), 3)
@@ -29,7 +29,7 @@ def draw_overlay(cv2, frame, r, st, fps, is_cam):
             if a in F and b in F:
                 cv2.line(frame, tuple(map(int, F[a])), tuple(map(int, F[b])), col_far, th)
 
-    x0, y0, pw, ph = 10, 10, 330, 290
+    x0, y0, pw, ph = 10, 10, 330, 311
     ov = frame.copy()
     cv2.rectangle(ov, (x0, y0), (x0 + pw, y0 + ph), (30, 30, 30), -1)
     cv2.addWeighted(ov, 0.6, frame, 0.4, 0, frame)
@@ -54,16 +54,23 @@ def draw_overlay(cv2, frame, r, st, fps, is_cam):
         for i, (name, ang, sc, approx) in enumerate(rows):
             a = "  -  " if ang is None else f"{approx}{ang:5.0f} d"
             txt(f"{name:8s} {a}   puan {sc}", 66 + i * 21)
+        # diz yalnizca REBA'yi etkiler: puan yerine bacak puanina eki goster
+        src = r.get("reba_knee_src")
+        knee = r.get("knee")
+        k_ang = "  -  " if knee is None else f"{'~' if src == 'estimated' else ' '}{knee:5.0f} d"
+        k_note = {"seated": "oturuyor", "config": f"REBA +{r.get('reba_knee_adj', 0)} (ayar)"}.get(
+            src, f"REBA +{r.get('reba_knee_adj', 0)}")
+        txt(f"{'Diz':8s} {k_ang}   {k_note}", 66 + 5 * 21)
         arm_txt = {"near": "yakin", "far": "UZAK"}.get(r.get("arm"), "-")
-        cv2.putText(frame, f"kol: {arm_txt}", (x0 + pw - 82, y0 + 200), font, 0.45,
+        cv2.putText(frame, f"kol: {arm_txt}", (x0 + pw - 82, y0 + 221), font, 0.45,
                     (0, 140, 255) if r.get("arm") == "far" else (200, 200, 200), 1, cv2.LINE_AA)
         names = " + ".join(LABELS[p] for p in r.get("bottlenecks") or []) or "Yok"
         label = f"Anlik darbogaz: {names}"
         scale = 0.58   # esitlikte uzun metin: panele sigana kadar kucult
         while scale > 0.38 and cv2.getTextSize(label, font, scale, 2)[0][0] > pw - 20:
             scale -= 0.02
-        txt(label, 178, scale, (0, 220, 255), 2)
-        txt(second, 200, 0.55, (230, 230, 230))
+        txt(label, 199, scale, (0, 220, 255), 2)
+        txt(second, 221, 0.55, (230, 230, 230))
     else:
         cv2.rectangle(frame, (x0, y0), (x0 + pw, y0 + 42), (90, 90, 90), -1)
         cv2.putText(frame, "Eklemler gorunmuyor", (x0 + 10, y0 + 29), font, 0.7,
@@ -71,12 +78,14 @@ def draw_overlay(cv2, frame, r, st, fps, is_cam):
         txt("Bakis yonu bekleniyor (yuz yandan gorunsun)" if r["facing"] is None
             else "Yandan, tum ust vucut gorunsun", 70)
     er, eb = st["expo_rula"], st["expo_reba"]
-    txt(f"Yuksek risk suresi  RULA %{er.pct_high:4.1f}", 226, 0.55, (255, 255, 255), 2)
-    txt(f"                    REBA %{eb.pct_high:4.1f}", 246, 0.55, (255, 255, 255), 2)
-    txt(f"Genel darbogaz: {LABELS[st['parts'].overall()]}", 268, 0.55, (0, 220, 255), 1)
+    txt(f"Yuksek risk suresi  RULA %{er.pct_high:4.1f}", 247, 0.55, (255, 255, 255), 2)
+    txt(f"                    REBA %{eb.pct_high:4.1f}", 267, 0.55, (255, 255, 255), 2)
+    txt(f"Genel darbogaz: {LABELS[st['parts'].overall()]}", 289, 0.55, (0, 220, 255), 1)
     bakis = {1: "sag", -1: "sol"}.get(r["facing"], "?")
     cv2.putText(frame, f"Taraf: {r['side']}  Bakis: {bakis}  "
                        f"FPS: {fps:4.1f}", (x0 + 10, y0 + ph + 18), font, 0.45, (255, 255, 255), 1,
                 cv2.LINE_AA)
-    hint = "q: cikis   c: notr boyun kalibrasyonu   (= sabit, ~ yaklasik)"
+    hint = "(= sabit, ~ yaklasik / tahmin)"
+    if show_keys:   # tuslar yalnizca app.py penceresinde calisir; arayuz videosunda gosterilmez
+        hint = "q: cikis   c: notr boyun kalibrasyonu   " + hint
     cv2.putText(frame, hint, (10, h - 10), font, 0.5, (255, 255, 255), 1, cv2.LINE_AA)

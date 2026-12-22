@@ -15,6 +15,16 @@ Proje 2 hafta sürüyor ve 1. hafta geride kaldı. Plan, kalan 5 iş gününe s�
 
 **Tampon:** REBA ve kalibrasyon (FR-17) kesilebilecek işlerdir. Takvim kayarsa önce bunlar ertelenir. As-Is / To-Be karşılaştırması projenin ana kanıtı olduğu için **kesilmez**.
 
+### Güncel durum (22.12.2026)
+
+| Tamamlandı | Kalan |
+|---|---|
+| v0–v2, REBA, `config.yaml`, JSON özet, karşılaştırma (`analyze.py`), doğrulama aracı (`validate.py`) | Canlı Analiz'in gerçek kamerayla denenmesi |
+| Kod incelemesi (10 hata) ve düzeltmeler | **Gerçek As-Is / To-Be deneyi** (3 + 3 kayıt, tüm vücut kadrajda) |
+| Sade arayüz: Video Analizi + Canlı Analiz, 4 görev sorusu (docs/11) | Karşılaştırma raporu (gerçek veriyle) |
+| Diz açısı ölçümü (REBA), ayak bileği görünmezse uyluk açısından tahmin | Açı doğrulaması (20 kare, gövde/boyun/kol + isteğe bağlı diz) |
+| 96 otomatik test | Staj raporu ve sunum |
+
 ## 6.2 Risk Tablosu
 
 | Risk | Olasılık | Etki | Önlem |

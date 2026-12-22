@@ -34,3 +34,14 @@ Bu video yapay zekâ ile üretildi, yalnızca sistemin davranışını gösterme
 - **Uzak kol eşiği (0,75):** Test videosunda uzak kolun görünürlüğü karelerin yalnızca %12'sinde 0,75'in üstündeydi (eşik 0,6 olsa %34). Düşük eşik, MediaPipe'ın tahminle doldurduğu "hayalet" kol açılarını da içeri alır. **Önerilen çözüm çekimde:** çalışan kol kameraya dönük olmalı. Eşik `config.yaml`'dan değiştirilebilir.
 - **Bilek sabit değeri (10°):** Görevin gerçek bilek duruşuna göre belirlenmeli ve raporda varsayım olarak yazılmalı.
 - **Kas kullanımı ve yük:** Varsayılan 0. Tekrarlı görevlerde `muscle_use: 1` olmalı, yoksa RULA ≥ 5 nadiren oluşur.
+
+## Sonraki iyileştirmeler (22.12.2026)
+
+| Değişiklik | Neden | Test |
+|---|---|---|
+| Sunucu kütüphanesi `starlette<1.8` sabitlendi | 1.8+ ile Streamlit arayüzü resim ve video gönderemiyordu (boş grafik, açılmayan video) | `MediaServingTests` |
+| Arayüz 2 sayfaya, ayarlar 4 görev sorusuna indirildi | Kullanılmayan ayarlar karmaşa yaratıyordu. RULA yükü "aralıklı" kabul edilir; "statik/tekrarlı" seçeneği yük taşınmayan karelere de +2 ekleyip kaldırma videosunda yüksek risk süresini %100 gösteriyordu | `TaskTests`, `UiTests` |
+| Diz açısı ölçümü ve uyluk açısından tahmin | REBA bacak puanının diz eki elle giriliyordu; tek değer bütün videoya uygulanıyordu | `test_knee.py` |
+| İlk karede taraf seçimi | Görünürlük ortalaması sıfırdan başladığı için ilk karelerde varsayılan taraf (sağ) kullanılıp sonra değişiyordu | `FirstFrameSideTests` |
+| Arayüz videolarında tuş ipucu kaldırıldı | `q` ve `c` tuşları yalnızca `app.py` penceresinde çalışır | `HintTests` |
+| Diz açısı karşılaştırma raporuna ve doğrulama aracına eklendi | Rapor ve doğrulama yeni ölçümü kapsamıyordu. Doğrulamada yalnızca ölçülen (tahmin olmayan) diz değerleri karşılaştırılır | `KneeValidationTests`, `CompareKneeTests` |

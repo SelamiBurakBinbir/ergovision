@@ -1,6 +1,8 @@
 """REBA puanlama (docs/04_rula_reba_kurallari.md). Saf fonksiyon.
 
-Not: diz acisi v1'de olculmez; bacak puani ve diz duzeltmesi config'ten gelir.
+Diz: ayaktaysa olculen diz fleksiyonu bacak puanina eklenir (30-60 -> +1, >60 -> +2).
+Oturuyorsa eklenmez (yontemin kurali). Ayak bilegi gorunmuyorsa diz, uyluk acisindan alt sinir
+olarak tahmin edilir (knee_src="estimated"); diz de gorunmuyorsa config'teki reba_knee_adj kullanilir.
 """
 from .config import DEFAULT_INPUTS
 from .geometry import clamp
@@ -45,7 +47,16 @@ def reba_level(score):
     return 1 if score <= 1 else 2 if score <= 3 else 3 if score <= 7 else 4 if score <= 10 else 5
 
 
-def score_reba(trunk, neck, upper_arm, lower_arm, wrist, inp=None):
+def knee_adjustment(knee, inp, knee_src="measured"):
+    """REBA bacak puanina diz eki. (ek, kaynak) dondurur; kaynak: seated / measured / estimated / config."""
+    if inp.get("seated"):
+        return 0, "seated"
+    if knee is None:
+        return inp["reba_knee_adj"], "config"
+    return (0 if knee < 30 else 1 if knee <= 60 else 2), knee_src
+
+
+def score_reba(trunk, neck, upper_arm, lower_arm, wrist, inp=None, knee=None, knee_src="measured"):
     i = {**DEFAULT_INPUTS, **(inp or {})}
     # Govde (one egilme +, geriye -)
     if trunk >= 0:
@@ -57,7 +68,8 @@ def score_reba(trunk, neck, upper_arm, lower_arm, wrist, inp=None):
     # Boyun: 0-20 fleksiyon = 1; >20 fleksiyon veya ekstansiyon = 2
     s_n = 2 if (neck < -5 or neck > 20) else 1
     s_n = clamp(s_n + i["neck_twist_side"], 1, 3)
-    legs = clamp(i["legs"] + i["reba_knee_adj"], 1, 4)
+    knee_adj, knee_src = knee_adjustment(knee, i, knee_src)
+    legs = clamp(i["legs"] + knee_adj, 1, 4)
     score_a = clamp(TABLE_A[s_t][(s_n - 1) * 4 + (legs - 1)] + i["reba_load"], 1, 12)
 
     s_ua = upper_arm_score(upper_arm, i)
@@ -70,4 +82,5 @@ def score_reba(trunk, neck, upper_arm, lower_arm, wrist, inp=None):
 
     table_c = TABLE_C[score_a - 1][score_b - 1]
     final = clamp(table_c + i["reba_activity"], 1, 15)
-    return dict(reba_a=score_a, reba_b=score_b, reba=final, reba_level=reba_level(final))
+    return dict(reba_a=score_a, reba_b=score_b, reba=final, reba_level=reba_level(final),
+                reba_knee_adj=knee_adj, reba_knee_src=knee_src)

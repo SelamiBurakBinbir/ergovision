@@ -36,7 +36,8 @@ DEFAULTS = {
         # sadece REBA
         "reba_load": 0,          # 0: <5kg, 1: 5-10kg, 2: >10kg (+1 ani kuvvet)
         "reba_coupling": 0,      # kavrama: 0 iyi .. 3 kabul edilemez
-        "reba_knee_adj": 0,      # diz fleksiyonu: 30-60 -> 1, >60 -> 2
+        "reba_knee_adj": 0,      # diz gorunmezse kullanilir: 30-60 -> 1, >60 -> 2 (gorunurse olculur)
+        "seated": 0,             # 1 = oturarak calisma: REBA diz eki uygulanmaz
         "reba_activity": 0,      # statik / tekrar / ani degisim: 0..3
     },
 }

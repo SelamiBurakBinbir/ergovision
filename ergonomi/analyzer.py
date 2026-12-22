@@ -6,18 +6,22 @@
   daha siki tutulur, cunku MediaPipe gorunmeyen kolu tahminle doldurur.
 - Bakis yonu (burun-kulak) belli olmadan kare puanlanmaz: yon, isaretli acilarin
   (one / geriye) yorumunu belirler.
+- Diz (REBA): yakin bacakta kalca-diz-ayak bilegi gorunurse olculur. Ayak bilegi gorunmezse
+  (kadraj disi) uyluk acisindan alt sinir olarak tahmin edilir. Diz de gorunmezse REBA
+  config'teki diz ekini kullanir. Diz, karenin gecerliligini etkilemez.
 """
 from .filters import Smoother
-from .geometry import arm_angles, trunk_neck_angles
+from .geometry import arm_angles, knee_flexion, thigh_from_vertical, trunk_neck_angles
 from .reba import score_reba
 from .rula import score_rula
 
 # MediaPipe Pose nokta indeksleri
 NOSE = 0
 IDX = {
-    "left":  dict(ear=7, shoulder=11, elbow=13, wrist=15, index=19, hip=23),
-    "right": dict(ear=8, shoulder=12, elbow=14, wrist=16, index=20, hip=24),
+    "left":  dict(ear=7, shoulder=11, elbow=13, wrist=15, index=19, hip=23, knee=25, ankle=27),
+    "right": dict(ear=8, shoulder=12, elbow=14, wrist=16, index=20, hip=24, knee=26, ankle=28),
 }
+LEG_PTS = ("hip", "knee", "ankle")
 CORE = ("ear", "shoulder", "elbow", "wrist", "hip")   # taraf secimi icin
 TRUNK_PTS = ("ear", "shoulder", "hip")
 ARM_PTS = ("shoulder", "elbow", "wrist")
@@ -42,7 +46,7 @@ class Analyzer:
         self.side_arg = side_arg
         self.side = "right" if side_arg == "auto" else side_arg
         self.facing = None              # burun gorunene kadar bilinmiyor
-        self.vis_ema = {"left": 0.0, "right": 0.0}
+        self.vis_ema = None             # ilk karede dogrudan baslatilir
         self.last_neck_raw = None
         self.calibrations = []          # [{"t_s": .., "offset_deg": ..}]
 
@@ -58,9 +62,14 @@ class Analyzer:
     def _choose_side(self, lms):
         if self.side_arg != "auto":
             return self.side_arg
-        for s in ("left", "right"):
-            v = sum(lms[IDX[s][k]].visibility for k in CORE) / len(CORE)
-            self.vis_ema[s] = 0.9 * self.vis_ema[s] + 0.1 * v
+        vis = {s: sum(lms[IDX[s][k]].visibility for k in CORE) / len(CORE) for s in ("left", "right")}
+        if self.vis_ema is None:
+            # ilk karede gecmis yok: sifirdan yavas yukselen ortalama yuzunden ilk karelerde
+            # yanlis taraf (varsayilan sag) kullanilip sonra degisiyordu
+            self.vis_ema = vis
+            return max(vis, key=lambda s: (vis[s], s == self.side))
+        for s in vis:
+            self.vis_ema[s] = 0.9 * self.vis_ema[s] + 0.1 * vis[s]
         if self.vis_ema[other(self.side)] > self.vis_ema[self.side] + 0.1:
             return other(self.side)
         return self.side
@@ -129,11 +138,24 @@ class Analyzer:
         self.last_neck_raw = sm_neck_raw
         neck = sm_neck_raw - self.neck_offset
 
+        knee_vis = min(lms[ids[k]].visibility for k in ("hip", "knee")) >= self.vis_min
+        ankle_vis = knee_vis and lms[ids["ankle"]].visibility >= self.vis_min
+        measured = knee_flexion(pts["hip"], pts["knee"], pts["ankle"]) if ankle_vis else None
+        estimate = thigh_from_vertical(pts["hip"], pts["knee"]) if knee_vis and not ankle_vis else None
+        # iki kaynak ayri filtrelenir: kaynak degisince deger sicramasin
+        sm_meas = self.smoother.push("knee", measured)
+        sm_est = self.smoother.push("knee_thigh", estimate)
+        sm_knee, knee_src = (sm_meas, "measured") if sm_meas is not None else (sm_est, "estimated")
+        if sm_meas is None:
+            pts.pop("ankle", None)            # gorunmeyen noktayi cizme
+        if sm_knee is None:
+            pts.pop("knee", None)
+
         scored = []
         for which, arm in arms.items():
             args = (sm_trunk, neck, arm["upper_arm"], arm["lower_arm"], arm["wrist"])
             scored.append((which, arm, score_rula(*args, inp=self.inputs),
-                           score_reba(*args, inp=self.inputs)))
+                           score_reba(*args, inp=self.inputs, knee=sm_knee, knee_src=knee_src)))
         # RULA: en cok yuklenen kol (esitlikte yakin kol: olcumu daha guvenilir)
         which, arm, r_rula, _ = max(scored, key=lambda s: (s[2]["rula"], s[2]["score_a"],
                                                            s[0] == "near"))
@@ -142,5 +164,5 @@ class Analyzer:
             out["far_pts"] = arms["far"]["pts"]
         out.update(valid=True, arm=which, trunk=sm_trunk, neck=neck, neck_raw=sm_neck_raw,
                    upper_arm=arm["upper_arm"], lower_arm=arm["lower_arm"], wrist=arm["wrist"],
-                   wrist_measured=arm["wrist_measured"], **r_rula, **r_reba)
+                   wrist_measured=arm["wrist_measured"], knee=sm_knee, **r_rula, **r_reba)
         return out

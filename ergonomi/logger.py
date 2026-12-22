@@ -7,7 +7,7 @@ CSV_COLS = ["t_s", "frame", "valid", "side", "facing", "arm", "trunk_deg", "neck
             "neck_raw_deg", "upper_arm_deg",
             "lower_arm_deg", "wrist_deg", "wrist_measured_deg", "s_upper_arm", "s_lower_arm", "s_wrist", "s_neck",
             "s_trunk", "score_a", "score_b", "rula", "level", "reba_a", "reba_b", "reba",
-            "reba_level", "bottleneck", "vis_min"]
+            "reba_level", "bottleneck", "vis_min", "knee_deg", "reba_knee_adj", "knee_src"]
 
 
 def _fmt(v):
@@ -41,7 +41,8 @@ class CsvLog:
             g("s_upper_arm", ""), g("s_lower_arm", ""), g("s_wrist", ""), g("s_neck", ""),
             g("s_trunk", ""), g("score_a", ""), g("score_b", ""), g("rula", ""), g("level", ""),
             g("reba_a", ""), g("reba_b", ""), g("reba", ""), g("reba_level", ""),
-            _bottleneck(r), round(r["vis_min"], 2)])
+            _bottleneck(r), round(r["vis_min"], 2), _fmt(g("knee")), g("reba_knee_adj", ""),
+            g("reba_knee_src", "")])
 
     def close(self):
         self.f.close()

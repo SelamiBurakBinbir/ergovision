@@ -77,7 +77,7 @@ Kullanılan MediaPipe noktaları: kulak (7/8), omuz (11/12), dirsek (13/14), bil
 | **Üst kol fleksiyonu** | `omuz→dirsek` vektörü ile `omuz→kalça` vektörü arasındaki işaretli açı, −90°…270° aralığına normalleştirilir | Kol öndeyse fleksiyon (+), arkadaysa ekstansiyon (−). Normalleştirme, kol baş üstündeyken ±180° sarmasını önler. **İki kol ayrı ölçülür**, RULA'sı kötü olan kullanılır (uzak kol için görünürlük eşiği 0,75) |
 | **Ön kol (dirsek) fleksiyonu** | `180° − ∠(omuz, dirsek, bilek)` | Kol düzken 0° |
 | **Bilek fleksiyonu** | `180° − ∠(dirsek, bilek, işaret parmağı)` | **Yaklaşık değer**: el rahatken bile 15–20° ölçülür. Varsayılan `wrist_mode: fixed` (10°), ölçülen değer CSV'de `wrist_measured_deg` sütununda |
-| **Diz fleksiyonu** | `180° − ∠(kalça, diz, ayak bileği)` | REBA bacak düzeltmesi için |
+| **Diz fleksiyonu** | `180° − ∠(kalça, diz, ayak bileği)`. Ayak bileği kadraj dışındaysa: uyluğun dikeyle açısı (alt sınır tahmini) | REBA bacak düzeltmesi (+1 / +2). Oturarak çalışmada uygulanmaz |
 
 **Yüz yönü:** `burun.x > omuz.x` ise kişi sağa bakıyordur. İşaretli açılarda ileri/geri yönünü belirlemek için kullanılır.
 
@@ -100,10 +100,13 @@ Kullanılan MediaPipe noktaları: kulak (7/8), omuz (11/12), dirsek (13/14), bil
 
 **CSV (kare başına bir satır):**
 ```
-t_s, frame, valid, side, trunk_deg, neck_deg, upper_arm_deg, lower_arm_deg, wrist_deg, knee_deg,
-s_upper_arm, s_lower_arm, s_wrist, s_neck, s_trunk, s_legs, rula_A, rula_B, rula_final, rula_level,
-reba_final, bottleneck, vis_min
+t_s, frame, valid, side, facing, arm, trunk_deg, neck_deg, neck_raw_deg, upper_arm_deg,
+lower_arm_deg, wrist_deg, wrist_measured_deg, s_upper_arm, s_lower_arm, s_wrist, s_neck, s_trunk,
+score_a, score_b, rula, level, reba_a, reba_b, reba, reba_level, bottleneck, vis_min,
+knee_deg, reba_knee_adj, knee_src
 ```
+
+`knee_src`: `measured` (ayak bileği görünüyor), `estimated` (uyluk açısından alt sınır), `config` (diz görünmüyor, `config.yaml` değeri), `seated` (oturarak çalışma, diz eki yok). Sütunlar adla okunur; eski oturumlarda son üç sütun yoktur.
 
 **JSON (oturum özeti):**
 ```json

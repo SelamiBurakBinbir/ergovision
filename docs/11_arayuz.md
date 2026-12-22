@@ -12,27 +12,41 @@ streamlit run arayuz.py
 
 Tarayıcıda `http://localhost:8501` açılır. Arayüz yalnızca bu bilgisayardan erişilebilir ve kullanım istatistiği gönderilmez (`.streamlit/config.toml`).
 
-**Önemli:** Streamlit'i `pip install streamlit` diye tek başına kurma. Protobuf'u 5+ sürüme yükseltir ve MediaPipe bozulur. `requirements.txt` bu sürümü sabitler.
+**Önemli:** Streamlit'i `pip install streamlit` diye tek başına kurma. Protobuf'u 5+ sürüme yükseltir ve MediaPipe bozulur. Ayrıca starlette 1.8 ve sonrası Streamlit 1.60 ile resim ve videoları gönderemiyor (grafikler boş, video açılmıyor). `requirements.txt` iki sürümü de sabitler. `tests/test_arayuz.py` içindeki `MediaServingTests` bu sorunu yakalar.
 
 ## Sayfalar
 
+Arayüz bilerek sade tutuldu. Yalnızca iki sayfa var.
+
 | Sayfa | Ne yapar |
 |---|---|
-| **Video Analizi** | Video yükle veya yol yaz. İşlenirken canlı önizleme ve ilerleme çubuğu görünür. Sonuçta özet kartları, işaretli video (tarayıcıda oynar, H.264), RULA zaman grafiği, darboğaz grafiği ve CSV/JSON/MP4 indirme düğmeleri çıkar. |
-| **Canlı Analiz** | Bilgisayar kamerasıyla canlı analiz. Başta 3 saniye nötr duruşla otomatik boyun kalibrasyonu yapılabilir. "Durdur" ile biter ve oturum kaydedilir. |
-| **Oturumlar** | `out/` altındaki kayıtlı oturumların tablosu ve seçilen oturumun ayrıntıları. |
-| **Karşılaştırma** | As-Is ve To-Be oturumlarını seç → `analyze.py` ile aynı rapor ve grafikler sayfada gösterilir, indirilebilir. Raporlar `out/_raporlar/<ad>/` altına yazılır. |
-| **Doğrulama** | `validate.py measure` tıklama penceresini ayrı bir pencerede açar. Bitince rapor oluşturulur ve sayfada gösterilir. |
-| **Ayarlar** | Analiz ayarları ve görüntüden ölçülemeyen girdiler (kas kullanımı, yük, kavrama...). Değişiklikler bu tarayıcı oturumunda geçerlidir ve her oturumun `summary.json` dosyasına yazılır. `config.yaml` değişmez. Ayarlar YAML olarak indirilebilir. |
+| **Video Analizi** | Video yükle, 4 görev sorusunu cevapla, başlat. Sonuçta 4 kart (RULA, REBA, yüksek risk süresi, darboğaz), işaretli video, RULA/REBA sekmeli zaman grafiği, darboğaz grafiği ve indirme düğmeleri (video, CSV, JSON) görünür. |
+| **Canlı Analiz** | Aynı 4 görev sorusu, Başlat ve Durdur. Kamera 0 açılır, arka uçlar (MSMF, DirectShow, varsayılan) sırayla denenir. İlk 3 saniyede nötr boyun kalibrasyonu kendiliğinden yapılır. |
+
+As-Is/To-Be karşılaştırması (`analyze.py`) ve açı doğrulaması (`validate.py`) komut satırından çalıştırılır.
+
+## Görev bilgileri (4 soru)
+
+Görüntüden ölçülemeyen girdiler 15 teknik ayar yerine 4 soruyla alınır (`ergonomi/task.py`):
+
+| Soru | Seçenekler | RULA girdisi | REBA girdisi |
+|---|---|---|---|
+| Duruş | Ayakta / Oturarak | — | Oturarak: diz eki uygulanmaz (diz açısı görüntüden ölçülür) |
+| İş tekrarlı mı? | Hayır / Evet | Kas kullanımı 0 / 1 | Aktivite 0 / 1 |
+| Taşınan yük | < 2 kg / 2–5 kg / 5–10 kg / > 10 kg | Yük 0 / 1 / 1 / 3 | Yük 0 / 0 / 1 / 2 |
+| Kavrama | İyi / Orta / Zayıf | — | Kavrama 0 / 1 / 2 |
+
+RULA yükü "aralıklı" kabul edilir. "Statik/tekrarlı" seçeneği (+2) yükün taşınmadığı karelere de puan ekler ve riski olduğundan yüksek gösterir. Diğer tüm ayarlar `config.yaml`'dan okunur. Seçilen cevaplar her oturumun `summary.json` dosyasında `config.task` alanına yazılır.
+
+Sabit değerler: taraf otomatik seçilir, MediaPipe modeli "Dengeli (1)" (daha doğru model gövdenin arkasındaki kolu kaçırıyordu), işaretli video her zaman kaydedilir, oturum adı videonun adından verilir (canlı: `canli_<tarih_saat>`).
 
 ## Teknik notlar
 
-- **Durdurma:** Analiz sürerken sayfadaki herhangi bir düğmeye basmak işlemi durdurur. O ana kadarki sonuç kaydedilir ve özette `interrupted: true` yazar.
-- **Video codec'i:** İşaretli video önce H.264 (`avc1`) ile yazılır, olmazsa `mp4v`'ye düşer. Kullanılan codec `summary.json` içinde `video_codec` alanında yazar. `mp4v` tarayıcıda oynamaz, indirip oynatıcıda açmak gerekir.
+- **Durdurma:** Analiz sürerken sayfadaki herhangi bir düğmeye basmak işlemi durdurur. O ana kadarki sonuç kaydedilir.
+- **Video codec'i:** İşaretli video önce H.264 (`avc1`) ile yazılır, olmazsa `mp4v`'ye düşer (`summary.json` → `video_codec`).
 - **Yüklenen videolar** `data/uploads/` klasörüne kaydedilir (git dışında).
-- **Doğrulama penceresi** OpenCV penceresidir. Tarayıcının arkasında açılabilir, görev çubuğundan bul.
-- **Canlı Analiz** gerçek kamerayla geliştirme makinesinde denenmedi. Komut satırındaki kamera kodu ile aynı açma fonksiyonunu kullanır.
-- **Testler:** `tests/test_arayuz.py`, her sayfayı Streamlit AppTest ile çalıştırır. Karşılaştırma raporunun oluştuğunu ve Ayarlar'ın `config.yaml`'ı değiştirmediğini kontrol eder.
+- **Canlı Analiz** gerçek kamerayla geliştirme makinesinde denenmedi.
+- **Testler:** `tests/test_arayuz.py` iki sayfayı Streamlit AppTest ile çalıştırır, sonuç ekranını ve görev sorusu eşlemesini kontrol eder.
 
 ## Web sürümüne referans
 

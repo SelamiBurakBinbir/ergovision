@@ -58,9 +58,10 @@ def frame_time(cv2, cap, is_cam, frame_idx, fps, prev_t, t0):
 
 class AnalysisSession:
     def __init__(self, cfg, source, src_fps=30.0, is_cam=False, log_dir=None, save_video=False,
-                 method="rula", side="auto", complexity=1, pose=None):
+                 method="rula", side="auto", complexity=1, pose=None, show_keys=True):
         import mediapipe as mp
 
+        self.show_keys = show_keys
         self.cfg, self.source, self.src_fps, self.is_cam = cfg, str(source), src_fps, is_cam
         a = cfg["analysis"]
         self.log_dir = log_dir
@@ -110,7 +111,7 @@ class AnalysisSession:
         if self.csv:
             self.csv.write(t, self.frames, r)
         if draw or self.save_video:
-            draw_overlay(cv2, frame, r, self.st, self.fps_ema, self.is_cam)
+            draw_overlay(cv2, frame, r, self.st, self.fps_ema, self.is_cam, self.show_keys)
         if self.save_video:
             if self.writer is None:
                 self.writer, self.codec = make_writer(
@@ -144,6 +145,7 @@ class AnalysisSession:
         self.payload = {
             "session": os.path.basename(os.path.normpath(self.log_dir)) if self.log_dir else None,
             "source": self.source,
+            "method": self.st["method"],
             "duration_s": round(self.t, 2),
             "frames": self.frames,
             "valid_frames": self.n_valid,

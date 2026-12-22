@@ -1,7 +1,8 @@
 """Aci dogrulama araci (docs/05 §5.5).
 
 1) Olcum: oturumdan esit aralikli N gecerli kare secilir. Her karede sirayla
-   KULAK, OMUZ, KALCA, DIRSEK, EL BILEGI noktalarina tiklarsin.
+   KULAK, OMUZ, KALCA, DIRSEK, EL BILEGI noktalarina tiklarsin. Bacak gorunuyorsa
+   istege bagli olarak DIZ ve AYAK BILEGI'ne de tikla (diz dogrulamasi).
    Tuslar: Enter/Bosluk = kaydet ve sonraki, r = bu kareyi yeniden isaretle,
            s = kareyi atla, q = cik (yapilanlar kaydedilir, sonra kaldigin yerden devam).
        python validate.py measure --session out/asis_01 --video data/asis_01.mp4 --n 20
@@ -20,13 +21,15 @@ import sys
 
 import pandas as pd
 
-from ergonomi.validation import (CLICK_LABELS, CLICK_ORDER, MAE_TARGET, VALID_LABELS, VALIDATED,
-                                 error_stats, manual_angles, pick_frames, rula_agreement)
+from ergonomi.validation import (ALL_CLICKS, CLICK_LABELS, CLICK_ORDER, MAE_TARGET, VALID_LABELS,
+                                 VALIDATED, error_stats, manual_angles, manual_knee, pick_frames,
+                                 rula_agreement, system_knee)
 
 FIELDS = (["frame", "t_s", "facing", "sys_trunk", "sys_neck_raw", "sys_neck", "sys_upper_arm",
            "sys_lower_arm", "sys_wrist", "sys_rula"]
           + [f"man_{k}" for k in VALIDATED]
-          + [f"{p}_{c}" for p in CLICK_ORDER for c in ("x", "y")])
+          + [f"{p}_{c}" for p in CLICK_ORDER for c in ("x", "y")]
+          + ["sys_knee", "man_knee"] + [f"{p}_{c}" for p in ("knee", "ankle") for c in ("x", "y")])
 MAX_H = 800
 
 
@@ -64,8 +67,12 @@ def measure(args):
     rows_by_frame = df.set_index("frame")
 
     new_file = not os.path.isfile(out_csv)
+    fields = FIELDS
+    if not new_file:      # eski surumle baslanmis dosya: kendi basligiyla devam et
+        with open(out_csv, encoding="utf-8") as fr:
+            fields = next(csv.reader(fr), FIELDS)
     fh = open(out_csv, "a", newline="", encoding="utf-8")
-    w = csv.DictWriter(fh, fieldnames=FIELDS)
+    w = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
     if new_file:
         w.writeheader()
 
@@ -74,7 +81,7 @@ def measure(args):
     cv2.namedWindow(win)
     clicks = []
     cv2.setMouseCallback(win, lambda e, x, y, *_: clicks.append((x, y))
-                         if e == cv2.EVENT_LBUTTONDOWN and len(clicks) < len(CLICK_ORDER) else None)
+                         if e == cv2.EVENT_LBUTTONDOWN and len(clicks) < len(ALL_CLICKS) else None)
     frame_idx, ti, quit_all = -1, 0, False
     try:
         while ti < len(targets) and not quit_all:
@@ -95,23 +102,30 @@ def measure(args):
                 img = base.copy()
                 for i, (x, y) in enumerate(clicks):
                     cv2.circle(img, (x, y), 5, (0, 255, 255), -1)
-                    cv2.putText(img, CLICK_LABELS[CLICK_ORDER[i]], (x + 7, y - 7),
+                    cv2.putText(img, CLICK_LABELS[ALL_CLICKS[i]], (x + 7, y - 7),
                                 cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 1, cv2.LINE_AA)
                 n_done = len(clicks)
                 head = f"Kare {frame_idx} ({ti + 1}/{len(targets)})  "
                 if n_done < len(CLICK_ORDER):
                     msg = head + f"Tikla: {CLICK_LABELS[CLICK_ORDER[n_done]]}   [r: sifirla  s: atla  q: cik]"
                 else:
-                    pts = {k: (x / scale, y / scale) for k, (x, y) in zip(CLICK_ORDER, clicks)}
+                    pts = {k: (x / scale, y / scale) for k, (x, y) in zip(ALL_CLICKS, clicks)}
                     man = manual_angles(pts, facing)
-                    for a, b in (("ear", "shoulder"), ("shoulder", "hip"), ("shoulder", "elbow"),
-                                 ("elbow", "wrist")):
-                        pa, pb = clicks[CLICK_ORDER.index(a)], clicks[CLICK_ORDER.index(b)]
+                    man_knee = manual_knee(pts) if n_done == len(ALL_CLICKS) else None
+                    sys_knee = system_knee(row.to_dict())
+                    segs = [("ear", "shoulder"), ("shoulder", "hip"), ("shoulder", "elbow"), ("elbow", "wrist")]
+                    if man_knee is not None:
+                        segs += [("hip", "knee"), ("knee", "ankle")]
+                    for a, b in segs:
+                        pa, pb = clicks[ALL_CLICKS.index(a)], clicks[ALL_CLICKS.index(b)]
                         cv2.line(img, pa, pb, (0, 255, 255), 2)
                     msg = head + "  ".join(f"{VALID_LABELS[k][:6]} {man[k]:.0f}/{row[c]:.0f}" for k, c in
                                            (("trunk", "trunk_deg"), ("neck_raw", "neck_raw_deg"),
                                             ("upper_arm", "upper_arm_deg"), ("lower_arm", "lower_arm_deg")))
-                    msg += "   (elle/sistem)  [Enter: kaydet]"
+                    if man_knee is not None:
+                        msg += f"  Diz {man_knee:.0f}/" + ("-" if sys_knee is None else f"{sys_knee:.0f}")
+                    msg += "   (elle/sistem)  [Enter: kaydet"
+                    msg += "]" if n_done == len(ALL_CLICKS) else " | diz icin DIZ ve AYAK BILEGI'ne de tikla]"
                 cv2.rectangle(img, (0, 0), (img.shape[1], 26), (30, 30, 30), -1)
                 cv2.putText(img, msg, (6, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1, cv2.LINE_AA)
                 cv2.imshow(win, img)
@@ -123,13 +137,16 @@ def measure(args):
                     clicks.clear()
                 if key == ord("s"):
                     break
-                if key in (13, 32) and len(clicks) == len(CLICK_ORDER):
+                if key in (13, 32) and len(clicks) in (len(CLICK_ORDER), len(ALL_CLICKS)):
                     rec = {"frame": frame_idx, "t_s": row["t_s"], "facing": facing,
                            "sys_trunk": row["trunk_deg"], "sys_neck_raw": row["neck_raw_deg"],
                            "sys_neck": row["neck_deg"], "sys_upper_arm": row["upper_arm_deg"],
                            "sys_lower_arm": row["lower_arm_deg"], "sys_wrist": row["wrist_deg"],
                            "sys_rula": row["rula"]}
                     rec.update({f"man_{k}": round(v, 2) for k, v in man.items()})
+                    if man_knee is not None:
+                        rec["man_knee"] = round(man_knee, 2)
+                        rec["sys_knee"] = "" if sys_knee is None else round(sys_knee, 2)
                     for k, (x, y) in pts.items():
                         rec[f"{k}_x"], rec[f"{k}_y"] = round(x, 1), round(y, 1)
                     w.writerow(rec)
@@ -156,7 +173,8 @@ def report(args):
         with open(sp, encoding="utf-8") as fh:
             inputs = json.load(fh)["config"]["inputs"]
 
-    stats = {k: error_stats([(r[f"sys_{k}"], r[f"man_{k}"]) for r in rows]) for k in VALIDATED}
+    keys = list(VALIDATED) + (["knee"] if "man_knee" in df.columns else [])
+    stats = {k: error_stats([(r.get(f"sys_{k}"), r.get(f"man_{k}")) for r in rows]) for k in keys}
     agree = rula_agreement(rows, inputs)
     maes = [s["mae"] for s in stats.values() if s["mae"] is not None]
     all_pass = bool(maes) and max(maes) <= MAE_TARGET
@@ -167,7 +185,7 @@ def report(args):
          "tahmininin (eklem noktalarının) ve 7 karelik filtrenin hatasıdır.\n",
          "| Açı | n | MAE (°) | RMSE (°) | En büyük hata (°) | Ortalama sapma, sistem − elle (°) | Hedef (MAE ≤ 10°) |",
          "|---|---|---|---|---|---|---|"]
-    for k in VALIDATED:
+    for k in keys:
         s = stats[k]
         if s["n"] == 0:
             L.append(f"| {VALID_LABELS[k]} | 0 | — | — | — | — | — |")
@@ -180,12 +198,15 @@ def report(args):
         L.append(f"**RULA uyumu** (elle ölçülen açılardan hesaplanan RULA ile sistemin RULA'sı, n = {agree['n']}): "
                  f"birebir aynı %{agree['exact_pct']:.0f}, ±1 içinde %{agree['within1_pct']:.0f} "
                  f"(hedef: ±1 içinde en az %80 → {'✅' if agree['within1_pct'] >= 80 else '❌'}).\n")
+    if "knee" in keys:
+        L.append("Diz: yalnızca sistemin ayak bileğini gördüğü (ölçülen) kareler karşılaştırıldı; "
+                 "uyluk açısından tahmin edilen değerler alt sınır olduğu için dışarıda tutuldu.\n")
     L.append("Bilek açısı doğrulanmadı (yaklaşık değer olarak raporlanır, docs/04 §4.3).")
     out = os.path.join(args.session, "validation", "dogrulama_raporu.md")
     with open(out, "w", encoding="utf-8") as fh:
         fh.write("\n".join(L) + "\n")
 
-    for k in VALIDATED:
+    for k in keys:
         s = stats[k]
         if s["n"]:
             print(f"{k:10s} n={s['n']:2d}  MAE={s['mae']:5.1f}  RMSE={s['rmse']:5.1f}  max={s['max_abs']:5.1f}  sapma={s['bias']:+5.1f}")

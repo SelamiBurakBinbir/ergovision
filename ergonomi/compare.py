@@ -11,10 +11,10 @@ import pandas as pd
 
 from .rula import BOTTLENECK_PARTS, PARTS
 
-ANGLE_COLS = ["trunk_deg", "neck_deg", "upper_arm_deg", "lower_arm_deg", "wrist_deg"]
+ANGLE_COLS = ["trunk_deg", "neck_deg", "upper_arm_deg", "lower_arm_deg", "wrist_deg", "knee_deg"]
 ANGLE_LABELS = {"trunk_deg": "Gövde fleksiyonu", "neck_deg": "Boyun fleksiyonu",
                 "upper_arm_deg": "Üst kol fleksiyonu", "lower_arm_deg": "Dirsek fleksiyonu",
-                "wrist_deg": "Bilek (yaklaşık)"}
+                "wrist_deg": "Bilek (yaklaşık)", "knee_deg": "Diz fleksiyonu"}
 PART_LABELS = {"trunk": "Gövde", "neck": "Boyun", "upper_arm": "Üst kol", "wrist": "Bilek",
                "lower_arm": "Ön kol", "none": "Yok"}
 # (anahtar, etiket) - risk metrikleri: dusuk = iyi

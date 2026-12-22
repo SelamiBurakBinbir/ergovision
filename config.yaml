@@ -32,5 +32,6 @@ inputs:                   # goruntuden olculemeyen girdiler
   # --- sadece REBA ---
   reba_load: 0            # 0: < 5 kg | 1: 5-10 kg | 2: > 10 kg ; ani/darbeli kuvvet varsa +1 ekle (en fazla 3)
   reba_coupling: 0        # kavrama: 0 iyi, 1 orta, 2 kotu, 3 kabul edilemez
-  reba_knee_adj: 0        # diz fleksiyonu 30-60 derece: 1, > 60 derece: 2
+  reba_knee_adj: 0        # diz gorunmezse kullanilir (gorunurse olculur): 30-60 derece: 1, > 60 derece: 2
+  seated: 0               # 1 = oturarak calisma: REBA diz eki uygulanmaz
   reba_activity: 0        # statik / tekrarli / ani degisim: 0-3

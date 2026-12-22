@@ -5,7 +5,7 @@ v2, projenin endüstri mühendisliği tarafındaki ana kanıtını üretir: **iy
 | Araç | Ne yapar | Çıktı |
 |---|---|---|
 | `analyze.py` | As-Is ve To-Be denemelerini karşılaştırır: risk metrikleri, yüzde değişim, Cohen d, darboğaz değişimi, eklem açıları, girdi tutarlılığı kontrolü | `rapor.md`, `comparison.json`, 5 grafik (PNG) |
-| `validate.py measure` | Oturumdan eşit aralıklı N kare seçer. Her karede KULAK → OMUZ → KALÇA → DİRSEK → EL BİLEĞİ noktalarına tıklarsın | `validation/validation.csv`, işaretli kare görüntüleri |
+| `validate.py measure` | Oturumdan eşit aralıklı N kare seçer. Her karede KULAK → OMUZ → KALÇA → DİRSEK → EL BİLEĞİ noktalarına tıklarsın. Bacak görünüyorsa isteğe bağlı olarak DİZ → AYAK BİLEĞİ de tıklanır (diz doğrulaması) | `validation/validation.csv`, işaretli kare görüntüleri |
 | `validate.py report` | Elle ve sistem açılarını karşılaştırır: MAE, RMSE, en büyük hata, sapma, RULA uyumu | `validation/dogrulama_raporu.md` |
 
 CSV loguna iki sütun eklendi: `facing` ve `neck_raw_deg`. Doğrulama için gerekli. **v1 ile kaydedilen oturumlar `analyze.py` ile kullanılabilir, ama `validate.py` için oturumu v2 ile yeniden kaydetmek gerekir.**
