@@ -83,4 +83,5 @@ def score_reba(trunk, neck, upper_arm, lower_arm, wrist, inp=None, knee=None, kn
     table_c = TABLE_C[score_a - 1][score_b - 1]
     final = clamp(table_c + i["reba_activity"], 1, 15)
     return dict(reba_a=score_a, reba_b=score_b, reba=final, reba_level=reba_level(final),
-                reba_knee_adj=knee_adj, reba_knee_src=knee_src)
+                reba_knee_adj=knee_adj, reba_knee_src=knee_src,
+                reba_parts={"trunk": s_t, "neck": s_n, "upper_arm": s_ua, "lower_arm": s_la, "wrist": s_w})

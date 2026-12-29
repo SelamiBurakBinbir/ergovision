@@ -109,7 +109,7 @@ def main():
     ap = argparse.ArgumentParser(description="ErgoVision: gercek zamanli RULA / REBA analizi")
     ap.add_argument("--source", default="0", help="kamera indeksi (0) veya .mp4 yolu")
     ap.add_argument("--method", choices=["rula", "reba"], default="rula",
-                    help="ekranda ana gosterilen yontem (ikisi de hesaplanir ve loglanir)")
+                    help="ekranda ustte yazan yontem (ikisi de hesaplanir, gosterilir ve loglanir)")
     ap.add_argument("--config", default=DEFAULT_CONFIG, help="yapilandirma dosyasi (yaml)")
     ap.add_argument("--backend", choices=["msmf", "dshow", "any"], default="msmf",
                     help="Windows kamera arka ucu (kamera acilmazsa dshow veya any dene)")

@@ -20,10 +20,31 @@ Arayüz bilerek sade tutuldu. Yalnızca iki sayfa var.
 
 | Sayfa | Ne yapar |
 |---|---|
-| **Video Analizi** | Video yükle, 3 görev sorusunu cevapla, başlat. Sonuçta 4 kart (RULA, REBA, yüksek risk süresi, darboğaz), işaretli video, RULA/REBA sekmeli zaman grafiği, darboğaz grafiği ve indirme düğmeleri (video, CSV, JSON) görünür. |
-| **Canlı Analiz** | Aynı 3 görev sorusu, Başlat ve Durdur. Kamera 0 açılır, arka uçlar (MSMF, DirectShow, varsayılan) sırayla denenir. İlk 3 saniyede nötr boyun kalibrasyonu kendiliğinden yapılır. |
+| **Video Analizi** | Video yükle, 3 görev sorusunu cevapla, başlat. Sonuçta ortalama RULA ve REBA, en çok zorlanan bölge, risk seviyelerinin süre dağılımı, işaretli video, RULA ve REBA zaman grafikleri, bölge grafiği ve indirme düğmeleri (video, CSV, JSON) aynı ekranda görünür. |
+| **Canlı Analiz** | Aynı 3 görev sorusu, Başlat ve Durdur. Kamera 0 açılır, arka uçlar (MSMF, DirectShow, varsayılan) sırayla denenir. İlk 3 saniyede nötr boyun kalibrasyonu kendiliğinden yapılır; ekranda önce kalibrasyon uyarısı, sonra kayıt süresi yazar. |
+
+## Yerleşim
+
+- **Sol panel:** bütün kontroller. Sayfa seçimi, video, görev bilgileri ve tek konumda Başlat / Durdur düğmesi.
+- **Ana alan:** duruma göre üç görünümden biri.
+  - Boş: ne yapılacağını söyleyen kısa bir açıklama.
+  - Analiz sürüyor: ilerleme ve büyük önizleme (en fazla 960×600).
+  - Sonuç: üstte oturum adı ve indirmeler, altında 3 kart ve RULA/REBA seviye dağılımı; solda video ve bölge grafiği, sağda RULA ve REBA grafikleri. 1440×900 ekrana kaydırmadan sığar.
+- Grafiklerde imleç bir aralığın üstüne gelince puan ve süre görünür. Çizginin koptuğu yerler değerlendirilemeyen karelerdir.
+- Renkler ve yazı boyutları `.streamlit/config.toml` içindeki `[theme]` bölümündedir.
 
 As-Is/To-Be karşılaştırması (`analyze.py`) ve açı doğrulaması (`validate.py`) komut satırından çalıştırılır.
+
+## Videodaki tablo
+
+Yalnızca o anki kareyi anlatır (`ergonomi/overlay.py`). Oturum geneli değerler sonuç ekranındadır.
+
+- **Üstte iki puan:** RULA (7 üzerinden) ve REBA (15 üzerinden) eşit boyuttadır. Her biri kendi risk seviyesinin rengini ve adını taşır.
+- **Bölge satırları:** açı, RULA puanı ve REBA puanı. Aynı açı iki yöntemde farklı puan alabilir (ör. boyun 12°: RULA 2, REBA 1). Diz yalnızca REBA'yı etkiler ve bacak puanına ek olarak yazılır (+0, +1, +2).
+- **İşaretler:** `*` ayardan gelen sabit değer, `~` tahmin, `▸` en çok zorlanan bölge. Bu bölge RULA alt puanlarına göre seçilir ve yalnızca RULA ≥ 3 iken işaretlenir.
+- **Kol notu:** puan kameraya uzak koldan geliyorsa tablonun altında yazar. RULA ve REBA farklı kolları seçerse ikisi de belirtilir.
+
+Bu tablo videoya işlenir. Eski oturumların videolarında eski tablo kalır, yenilemek için video yeniden analiz edilmelidir.
 
 ## Görev bilgileri (3 soru)
 
@@ -41,7 +62,7 @@ Sabit değerler: taraf otomatik seçilir, MediaPipe modeli "Dengeli (1)" (daha d
 
 ## Teknik notlar
 
-- **Durdurma:** Analiz sürerken sayfadaki herhangi bir düğmeye basmak işlemi durdurur. O ana kadarki sonuç kaydedilir.
+- **Durdurma:** Analiz sürerken Durdur dışındaki kontroller kilitlidir. Durdur'a basınca o ana kadarki sonuç kaydedilir ve gösterilir. Streamlit yeni betiği eskisi bitmeden başlattığı için sonuç ekranı önce kayıtların kapanmasını bekler (`wait_previous_run`).
 - **Video codec'i:** İşaretli video önce H.264 (`avc1`) ile yazılır, olmazsa `mp4v`'ye düşer (`summary.json` → `video_codec`).
 - **Yüklenen videolar** `data/uploads/` klasörüne kaydedilir (git dışında).
 - **Canlı Analiz** gerçek kamerayla geliştirme makinesinde denenmedi.

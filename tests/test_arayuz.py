@@ -1,7 +1,7 @@
 """Arayuz (arayuz.py) ve ortak oturum sinifi (ergonomi.session).
 
 Streamlit AppTest ile iki sayfa (Video Analizi, Canli Analiz) hatasiz cizilmeli; sonuc ekrani
-sentetik bir oturumla 4 kart ve RULA/REBA sekmeleri gostermeli.
+sentetik bir oturumla 3 kart, seviye dagilimi ve RULA/REBA grafiklerini birlikte gostermeli.
 """
 import json
 import os
@@ -137,13 +137,13 @@ class UiTests(unittest.TestCase):
         for k, v in state.items():
             at.session_state[k] = v
         at.run()
-        at.sidebar.radio(key="page").set_value(page).run()
+        at.sidebar.button_group(key="page").set_value(page).run()
         self.assertFalse(at.exception, [e.value for e in at.exception])
         return at
 
     def test_only_two_pages(self):
         at = self.app("Video Analizi")
-        self.assertEqual(list(at.sidebar.radio(key="page").options), PAGES)
+        self.assertEqual(list(at.sidebar.button_group(key="page").options), PAGES)
 
     def test_every_page_renders_with_three_task_questions(self):
         for page in PAGES:
@@ -157,12 +157,42 @@ class UiTests(unittest.TestCase):
         btn = [b for b in at.button if b.label == "Analizi başlat"][0]
         self.assertTrue(btn.disabled)
 
-    def test_result_view_shows_four_cards(self):
+    def test_result_view_treats_rula_and_reba_equally(self):
         at = self.app("Video Analizi", video_last=self.session)
         labels = [m.label for m in at.metric]
-        self.assertEqual(len(labels), 4, labels)
-        self.assertIn("Darboğaz", labels)
-        self.assertEqual(len(at.tabs), 2)
+        self.assertEqual(labels, ["RULA ortalaması", "REBA ortalaması", "En çok zorlanan"])
+        levels = " ".join(str(h.proto.body) for h in at.get("html"))
+        self.assertIn("<strong>RULA</strong>", levels)
+        self.assertIn("<strong>REBA</strong>", levels)
+        # darbogaz + RULA + REBA grafikleri sekmesiz, ayni ekranda
+        self.assertEqual(len(at.get("vega_lite_chart")), 3)
+        self.assertEqual(len(at.tabs), 0)
+
+    def test_result_waits_for_stopped_run_to_finish_writing(self):
+        # Durdur: Streamlit yeni betigi, eskisi summary.json'u yazmadan baslatir
+        import threading
+        folder = os.path.join(self.out, "gec_yazilan")
+        done = threading.Event()
+
+        def finish_late():
+            shutil.copytree(self.session, folder)
+            done.set()
+        timer = threading.Timer(1.0, finish_late)
+        at = AppTest.from_file(APP, default_timeout=60)
+        at.session_state["video_last"] = folder
+        at.session_state["run_done"] = done
+        timer.start()
+        at.run()
+        timer.join()
+        self.assertFalse(at.exception)
+        self.assertEqual(len(at.metric), 3)
+
+    def test_controls_live_in_sidebar(self):
+        for page in PAGES:
+            with self.subTest(page=page):
+                at = self.app(page)
+                self.assertEqual(len(at.sidebar.selectbox), 3)
+                self.assertIn("Analizi başlat", [b.label for b in at.sidebar.button])
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ numpy<2
 pandas
 pyyaml
 matplotlib
+pillow
 streamlit
 # streamlit protobuf'u 5+'a yukseltmeye calisir; mediapipe 0.10.21 protobuf<5 ister
 protobuf>=4.25.3,<5

@@ -176,10 +176,10 @@ class Analyzer:
         # RULA: en cok yuklenen kol (esitlikte yakin kol: olcumu daha guvenilir)
         which, arm, r_rula, _ = max(scored, key=lambda s: (s[2]["rula"], s[2]["score_a"],
                                                            s[0] == "near"))
-        r_reba = max(scored, key=lambda s: (s[3]["reba"], s[0] == "near"))[3]
+        reba_arm, _, _, r_reba = max(scored, key=lambda s: (s[3]["reba"], s[0] == "near"))
         if "far" in arms:
             out["far_pts"] = arms["far"]["pts"]
-        out.update(valid=True, arm=which, trunk=sm_trunk, neck=neck, neck_raw=sm_neck_raw,
+        out.update(valid=True, arm=which, reba_arm=reba_arm, trunk=sm_trunk, neck=neck, neck_raw=sm_neck_raw,
                    upper_arm=arm["upper_arm"], lower_arm=arm["lower_arm"], wrist=arm["wrist"],
                    wrist_measured=arm["wrist_measured"], knee=sm_knee, seated=seated, **r_rula, **r_reba)
         return out
