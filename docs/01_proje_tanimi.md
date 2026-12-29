@@ -14,8 +14,9 @@ Kamera görüntüsünden insan iskeletini çıkaran, eklem açılarını **deter
 
 1. anlık risk puanını hesaplar,
 2. yüksek riskte geçen süre yüzdesini (maruziyet) hesaplar,
-3. en çok zorlanan uzvu (darboğaz) belirler,
-4. As-Is ve To-Be çalışma düzenlerini karşılaştırarak ergonomik iyileşmeyi sayısal olarak gösterir.
+3. en çok zorlanan uzvu (darboğaz) belirler.
+
+> **Not (29.12.2026):** As-Is / To-Be denemesi zaman kısıtı nedeniyle staj kapsamından çıkarılmıştır. Başlangıçtaki dördüncü amaç buydu. Karşılaştırma programı (`analyze.py`) hazırdır, gerçek düzenlerle denenmemiştir.
 
 ## 1.3 Disiplinlerin Katkısı
 
@@ -24,8 +25,8 @@ Kamera görüntüsünden insan iskeletini çıkaran, eklem açılarını **deter
 | Poz tahmini ile 33 eklem noktasının çıkarılması (MediaPipe Pose) | RULA/REBA kurallarının açı eşiklerine ve tablolara dönüştürülmesi |
 | Vektör geometrisiyle eklem açılarının hesaplanması | Maruziyet metriği: yüksek riskte geçen süre yüzdesi |
 | Kayan ortalama ile gürültü filtreleme, düşük güvenilirlikli karelerin elenmesi | Darboğaz analizi: en çok zorlanan vücut bölgesi |
-| Gerçek zamanlı ekran üstü gösterim, video kaydı, CSV/JSON loglama | As-Is / To-Be iş istasyonu tasarımı ve karşılaştırması |
-| Komut satırı arayüzü, yapılandırma dosyası, test | Deney protokolü, sonuçların yorumlanması, iyileştirme önerisi |
+| Gerçek zamanlı ekran üstü gösterim, video kaydı, CSV/JSON loglama | Görev bilgilerinin (yük, tekrar, kavrama) puana yansıtılması |
+| Komut satırı arayüzü, yapılandırma dosyası, test | Sonuçların yorumlanması |
 
 ## 1.4 Kapsam
 
@@ -34,9 +35,9 @@ Kamera görüntüsünden insan iskeletini çıkaran, eklem açılarını **deter
 - Kaynak olarak canlı web kamerası veya `.mp4` dosyası.
 - RULA (ana yöntem) ve REBA (ikinci yöntem) puanlaması.
 - Kare bazında CSV logu, oturum özetini veren JSON, isteğe bağlı işaretli video çıktısı.
-- Bir örnek görev (ör. masa başı montaj/paketleme) üzerinde As-Is ve To-Be karşılaştırması.
 
 **Kapsam dışı**
+- As-Is / To-Be denemesi (29.12.2026'da çıkarıldı).
 - 3B poz tahmini, birden fazla kamera, birden fazla kişiyi aynı anda takip.
 - Kuvvet/yük ölçümü. Yük ve kas kullanımı değerleri kullanıcıdan **yapılandırma parametresi** olarak alınır.
 - Bilek dönmesi, omuz abdüksiyonu, gövde burulması gibi 2B görüntüden güvenilir ölçülemeyen hareketlerin otomatik tespiti. Bunlar varsayılan değer veya manuel girdi olarak ele alınır.
@@ -49,8 +50,9 @@ Kamera görüntüsünden insan iskeletini çıkaran, eklem açılarını **deter
 | Gerçek zamanlı çalışma | Dizüstü CPU'da en az 15 FPS |
 | Açı doğruluğu | Elle ölçülen açılara göre ortalama mutlak hata (MAE) en fazla 10° (seçilmiş kareler üzerinde) |
 | Puan tutarlılığı | Seçilmiş karelerde otomatik RULA ile elle hesaplanan RULA arasında en fazla ±1 fark |
-| İyileşmenin gösterilmesi | To-Be düzeninde ortalama RULA puanında ve yüksek risk süresi yüzdesinde ölçülebilir düşüş |
 | Tekrarlanabilirlik | Aynı video iki kez işlendiğinde aynı sonucun çıkması (deterministik) |
+
+Açı doğruluğu ve puan tutarlılığı ölçülmemiştir; ikisi de gelecek çalışma olarak bırakılmıştır.
 
 ## 1.6 Varsayımlar ve Kısıtlar
 

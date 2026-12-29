@@ -6,9 +6,22 @@ Canlı kamera görüntüsünden veya `.mp4` dosyasından çalışanın duruşunu
 - **yüksek riskte geçen sürenin yüzdesi** (maruziyet),
 - en çok zorlanan uzuv (**darboğaz**).
 
-Sonra hatalı çalışma düzeni (**As-Is**) ile iyileştirilmiş düzeni (**To-Be**) sayılarla karşılaştırır.
+İki kaydı karşılaştıran yardımcı bir program (`analyze.py`) da vardır.
 
 > 2 haftalık, çok disiplinli zorunlu staj projesi (Bilgisayar Mühendisliği + Endüstri Mühendisliği).
+
+## Durum (29.12.2026)
+
+| Konu | Durum |
+|---|---|
+| RULA/REBA puanlama, maruziyet, en çok zorlanan bölge | Tamamlandı |
+| Web arayüzü: video analizi ve canlı analiz | Tamamlandı |
+| Otomatik testler | 106 test, hepsi geçiyor |
+| Gerçek kamera denemesi | İki kısa kayıt, ortalama 14,6 ve 20,9 kare/sn |
+| Açı doğruluğunun elle ölçümle karşılaştırılması | Yapılmadı (araç hazır: `validate.py`) |
+| As-Is / To-Be denemesi | Kapsamdan çıkarıldı (araç hazır: `analyze.py`, gerçek düzenlerle denenmedi) |
+
+Dokümanların bir bölümü geliştirme sırasındaki planı anlatır; güncel durum için bu tablo geçerlidir.
 
 ## Dokümanlar
 
@@ -33,9 +46,9 @@ py -3.11 -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 streamlit run arayuz.py                  # arayüz: video analizi + canlı analiz
-python app.py --selftest                 # birim testleri
+python -m unittest discover -s tests     # otomatik testler
 python app.py --source 0                 # web kamerası
-python app.py --source data/asis.mp4 --save-video --log out/asis_01
-python analyze.py --asis out/asis_01 --tobe out/tobe_01 --out out/rapor
-python validate.py measure --session out/asis_01
+python app.py --source video.mp4 --save-video --log out/kayit_01
+python analyze.py --asis out/kayit_01 --tobe out/kayit_02 --out out/karsilastirma   # iki kaydı karşılaştırır
+python validate.py measure --session out/kayit_01                                    # açı doğrulama
 ```

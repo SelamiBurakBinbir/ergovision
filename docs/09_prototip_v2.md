@@ -1,5 +1,7 @@
 # 9. Prototip v2: As-Is / To-Be Karşılaştırması ve Açı Doğrulaması
 
+> **Not (29.12.2026):** As-Is / To-Be denemesi zaman kısıtı nedeniyle staj kapsamından çıkarılmıştır. Aşağıdaki iki araç hazır ve testlidir, gerçek düzenlerle ve elle açı ölçümüyle denenmemiştir.
+
 v2, projenin endüstri mühendisliği tarafındaki ana kanıtını üretir: **iyileştirmenin sayısal olarak gösterilmesi** (FR-16) ve **sistemin doğruluğunun ölçülmesi** (docs/05 §5.5).
 
 | Araç | Ne yapar | Çıktı |

@@ -1,5 +1,7 @@
 # 5. Deney Tasarımı: As-Is / To-Be Karşılaştırması ve Doğrulama
 
+> **Not (29.12.2026):** As-Is / To-Be denemesi zaman kısıtı nedeniyle staj kapsamından çıkarılmıştır. Bu belge, denemenin nasıl yapılacağını anlatan plandır; uygulanmamıştır.
+
 ## 5.1 Örnek Görev
 
 Ofis veya ev ortamında tekrarlanabilir bir **masa başı montaj ya da paketleme görevi**. Örnek: kutudan parça al, montajla, karşı taraftaki kutuya koy. Hafif yük (2 kg'dan az), çevrim süresi yaklaşık 15–30 saniye.

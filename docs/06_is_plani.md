@@ -1,5 +1,7 @@
 # 6. İş Planı ve Risk Yönetimi
 
+> **Not (29.12.2026):** As-Is / To-Be denemesi zaman kısıtı nedeniyle staj kapsamından çıkarılmıştır. Aşağıdaki plan 21–22 Aralık tarihlidir. Güncel durum için [README](../README.md) dosyasına bakın.
+
 Proje 2 hafta sürüyor ve 1. hafta geride kaldı. Plan, kalan 5 iş gününe sıkıştırılmıştır. Tarihler 21–25 Aralık 2026 varsayımıyla yazıldı. Staj takvimin farklıysa günleri kaydır.
 
 ## 6.1 Günlük Plan
